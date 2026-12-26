@@ -1,1 +1,1120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/jpeg" href="/icon.jpg" />
+  <link rel="apple-touch-icon" href="/icon.jpg" />
+  <meta name="apple-mobile-web-app-title" content="TgpT Madplan" />
+  <title>TgpT • Thực đơn tuần (Madplan)</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1c2029;
+      --surface-hover: #1f242e;
+      --border: #262c38;
+      --text: #eef2f7;
+      --muted: #8b95a7;
+      --accent: #10b981;
+      --accent-dim: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.14);
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 48px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--accent-dim); border: 1px solid rgba(16, 185, 129, 0.35);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .brand-text h1 { font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+    .brand-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      background: #202530; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; height: 38px; padding: 0 14px; font-size: 0.86rem; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s; text-decoration: none;
+    }
+    .btn:hover { background: #2a303e; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: #062117; border-color: var(--accent); font-weight: 600; }
+    .btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .btn.danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8rem; }
+
+    .text-input, .select-input {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; color: var(--text); font-size: 0.9rem; outline: none; width: 100%;
+    }
+    .text-input:focus, .select-input:focus { border-color: var(--accent); }
+
+    .status-bar {
+      display: none; font-size: 0.85rem; line-height: 1.45; padding: 10px 14px;
+      border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-bar.show { display: block; }
+    .status-bar.error { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
+    .status-bar.success { border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; background: rgba(16, 185, 129, 0.08); }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .section-title { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+    .section-hint { font-size: 0.8rem; color: var(--muted); }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .panel-head {
+      padding: 14px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+
+    /* Nutrition balance bar */
+    .nutrition-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .nutri-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .nutri-chip {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 11px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nutri-alert {
+      font-size: 0.8rem; color: #fcd34d; background: var(--warn-dim);
+      border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 7px 11px;
+    }
+
+    /* Week grid */
+    .week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .day-card.today { border-color: var(--accent); }
+    .day-card.weekend { border-top: 3px solid #f59e0b; }
+
+    .day-head {
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day-name { font-size: 0.94rem; font-weight: 600; text-transform: capitalize; }
+    .day-date { font-size: 0.78rem; color: var(--muted); }
+
+    .day-slots { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    .meal-slot {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .meal-slot:hover { background: var(--surface-hover); border-color: rgba(16, 185, 129, 0.45); }
+    .meal-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .slot-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .meal-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .meal-empty { font-size: 0.84rem; color: var(--muted); font-style: italic; }
+    .meal-sub { font-size: 0.8rem; color: var(--muted); }
+
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem;
+      padding: 2px 8px; border-radius: 999px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .tag.fish { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.12); }
+    .tag.chicken { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.12); }
+    .tag.pork { color: #f472b6; border-color: rgba(244, 114, 182, 0.35); background: rgba(244, 114, 182, 0.12); }
+    .tag.beef { color: #f87171; border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.12); }
+    .tag.egg_veg { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); }
+    .tag.out { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.12); }
+    .tag.takeaway { color: #fb923c; border-color: rgba(251, 146, 60, 0.35); background: rgba(251, 146, 60, 0.12); }
+
+    /* Dish Library */
+    .dish-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-full { grid-column: 1 / -1; }
+    .form-label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(8, 10, 14, 0.82);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .mode-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mode-btn {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer;
+      text-align: center;
+    }
+    .mode-btn.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+    .pin-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 14px; color: var(--text); font-size: 1.05rem; letter-spacing: 2px; outline: none;
+    }
+    .pin-error { display: none; font-size: 0.82rem; color: #fca5a5; }
+    .pin-error.show { display: block; }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+
+    @media (max-width: 820px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      body { padding: 14px 12px 36px; }
+      .week-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🍲</span>
+        <div class="brand-text">
+          <h1>Thực đơn tuần (Madplan)</h1>
+          <div class="brand-sub">Lịch bữa tối T2–T6 • Trưa & Tối cuối tuần • Đủ chất</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a class="btn" href="/">← Trang chủ TgpT</a>
+        <button class="btn primary" id="btnAuth" type="button">Nhập mã PIN</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <!-- Tabs -->
+    <div class="section-head">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn sm active" id="btnTabPlan" type="button">📅 Lịch ăn tuần</button>
+        <button class="btn sm" id="btnTabDishes" type="button">📖 Kho món ăn (<span id="dishCountBadge">0</span>)</button>
+      </div>
+      <div class="week-nav" id="weekNavControls">
+        <button class="btn sm" id="btnPrevWeek" type="button">‹ Tuần trước</button>
+        <button class="btn sm" id="btnThisWeek" type="button">Tuần này</button>
+        <button class="btn sm" id="btnNextWeek" type="button">Tuần tới ›</button>
+        <button class="btn sm primary" id="btnAutoSuggest" type="button">🎲 Gợi ý T2–T6</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: LỊCH ĂN TUẦN -->
+    <main id="panePlan" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="nutrition-bar">
+        <div class="section-head">
+          <div class="section-title" id="weekRangeTitle">Tuần này</div>
+          <div class="section-hint">Bấm vào từng bữa để chọn món / ăn ngoài / takeaway</div>
+        </div>
+        <div class="nutri-chips" id="nutriChips"></div>
+        <div class="nutri-alert" id="nutriAlert" style="display:none;"></div>
+      </div>
+
+      <div class="week-grid" id="weekGrid"></div>
+    </main>
+
+    <!-- TAB 2: KHO MÓN ĂN -->
+    <section id="paneDishes" style="display:none;">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Kho món ăn gia đình</div>
+              <div class="section-hint">Lưu 1 lần để xếp lịch tuần nhanh</div>
+            </div>
+            <select id="filterProtein" class="select-input" style="width:auto; padding:6px 10px; font-size:0.82rem;">
+              <option value="all">Tất cả nhóm đạm</option>
+              <option value="fish">🐟 Cá / Hải sản</option>
+              <option value="chicken">🍗 Thịt gà</option>
+              <option value="pork">🥩 Thịt heo</option>
+              <option value="beef">🐄 Thịt bò</option>
+              <option value="egg_veg">🥚 Trứng / Đậu / Chay</option>
+            </select>
+          </div>
+          <div class="panel-body" id="dishesList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="section-title" id="dishFormTitle">Thêm món ăn mới</div>
+            <button type="button" class="btn sm" id="btnDishCancelEdit" style="display:none;">Hủy sửa</button>
+          </div>
+          <div class="panel-body">
+            <form id="dishForm" class="form-grid">
+              <div class="form-full">
+                <label class="form-label" for="dishName">Tên món ăn</label>
+                <input type="text" id="dishName" class="text-input" placeholder="VD: Cá hồi nướng Airfryer, Thịt kho trứng..." maxlength="100" required />
+              </div>
+              <div>
+                <label class="form-label" for="dishProtein">Nhóm đạm chính</label>
+                <select id="dishProtein" class="select-input">
+                  <option value="fish">🐟 Cá / Hải sản</option>
+                  <option value="chicken">🍗 Thịt gà</option>
+                  <option value="pork">🥩 Thịt heo</option>
+                  <option value="beef">🐄 Thịt bò</option>
+                  <option value="egg_veg">🥚 Trứng / Đậu / Chay</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="dishSpeed">Thời gian nấu</label>
+                <select id="dishSpeed" class="select-input">
+                  <option value="quick">⚡ Nấu nhanh (Ngày thường)</option>
+                  <option value="weekend">🍲 Nấu kỹ (Cuối tuần)</option>
+                </select>
+              </div>
+              <div class="form-full">
+                <label class="form-label" for="dishSide">Rau / Canh ăn kèm gợi ý (tùy chọn)</label>
+                <input type="text" id="dishSide" class="text-input" placeholder="VD: Bông cải xanh luộc, Canh cải ngọt..." maxlength="120" />
+              </div>
+              <div class="form-full">
+                <label class="form-label" for="dishIngredients">Nguyên liệu chính (tùy chọn — dùng đi chợ)</label>
+                <input type="text" id="dishIngredients" class="text-input" placeholder="VD: Cá hồi, bông cải, chanh, tỏi..." maxlength="200" />
+              </div>
+              <div class="form-full" style="display:flex; justify-content:flex-end; margin-top:4px;">
+                <button type="submit" class="btn primary" id="btnDishSave">Lưu vào kho món</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL CHỌN MÓN CHO 1 BỮA -->
+  <div class="modal-backdrop" id="mealModal" role="dialog" aria-modal="true">
+    <form class="modal" id="mealForm">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="mealModalTitle" style="font-size:1.05rem;">Chọn bữa ăn</h2>
+        <button type="button" class="btn sm" id="btnMealClose">✕</button>
+      </div>
+
+      <div>
+        <label class="form-label">Hình thức</label>
+        <div class="mode-group" id="modeGroup">
+          <button type="button" class="mode-btn selected" data-mode="home">🏠 Nấu ở nhà</button>
+          <button type="button" class="mode-btn" data-mode="out">🍽️ Ăn ngoài</button>
+          <button type="button" class="mode-btn" data-mode="takeaway">🥡 Takeaway</button>
+        </div>
+      </div>
+
+      <div id="homeFields" style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label class="form-label" for="mealDishSelect">Chọn nhanh từ Kho món ăn</label>
+          <select id="mealDishSelect" class="select-input">
+            <option value="">-- Tự gõ tên món bên dưới --</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="mealTitleInput">Tên món chính</label>
+          <input type="text" id="mealTitleInput" class="text-input" placeholder="VD: Cá hồi nướng, Gà rang gừng..." maxlength="120" />
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="form-label" for="mealProteinSelect">Nhóm đạm</label>
+            <select id="mealProteinSelect" class="select-input">
+              <option value="fish">🐟 Cá / Hải sản</option>
+              <option value="chicken">🍗 Thịt gà</option>
+              <option value="pork">🥩 Thịt heo</option>
+              <option value="beef">🐄 Thịt bò</option>
+              <option value="egg_veg">🥚 Trứng / Đậu / Chay</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="mealSideInput">Rau / Canh kèm</label>
+            <input type="text" id="mealSideInput" class="text-input" placeholder="VD: Canh bí, salad..." maxlength="120" />
+          </div>
+        </div>
+      </div>
+
+      <div id="outsideFields" style="display:none; flex-direction:column; gap:10px;">
+        <div>
+          <label class="form-label" for="outsideTitleInput" id="outsideTitleLabel">Tên quán / Món mua mang về</label>
+          <input type="text" id="outsideTitleInput" class="text-input" placeholder="VD: Pizza, Sushi, Ăn nhà ông bà..." maxlength="120" />
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label" for="mealNoteInput">Ghi chú thêm (tùy chọn)</label>
+        <input type="text" id="mealNoteInput" class="text-input" placeholder="VD: Rã đông thịt từ sáng, Chloe chọn..." maxlength="180" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn sm danger" id="btnMealClear">Xóa bữa này</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn sm" id="btnMealCancel">Đóng</button>
+          <button type="submit" class="btn sm primary" id="btnMealSave">Lưu bữa ăn</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- PIN Modal -->
+  <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true">
+    <form class="modal" id="pinForm" style="max-width:380px;">
+      <h2 style="font-size:1.05rem;">Mở khóa Thực đơn tuần</h2>
+      <p style="font-size:0.85rem; color:var(--muted); line-height:1.45;">Nhập mã PIN gia đình (dùng chung với Trang chủ, Profil và Kalender).</p>
+      <input type="password" id="pinInput" class="pin-input" placeholder="Nhập mã PIN..." autocomplete="current-password" />
+      <div class="pin-error" id="pinError"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" id="btnPinCancel">Đóng</button>
+        <button type="submit" class="btn primary" id="btnPinSubmit">Xác nhận</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const CONFIG = {
+      WORKER_URL: "https://drive-music-proxy.leegulve.workers.dev",
+      PIN_STORAGE_KEY: "drive_music_family_pin_v1"
+    };
+
+    const PROTEIN_META = {
+      fish: { label: "Cá / Hải sản", icon: "🐟" },
+      chicken: { label: "Thịt gà", icon: "🍗" },
+      pork: { label: "Thịt heo", icon: "🥩" },
+      beef: { label: "Thịt bò", icon: "🐄" },
+      egg_veg: { label: "Trứng / Đậu / Chay", icon: "🥚" }
+    };
+
+    const els = {
+      btnAuth: document.getElementById("btnAuth"),
+      statusBar: document.getElementById("statusBar"),
+      btnTabPlan: document.getElementById("btnTabPlan"),
+      btnTabDishes: document.getElementById("btnTabDishes"),
+      dishCountBadge: document.getElementById("dishCountBadge"),
+      weekNavControls: document.getElementById("weekNavControls"),
+      btnPrevWeek: document.getElementById("btnPrevWeek"),
+      btnThisWeek: document.getElementById("btnThisWeek"),
+      btnNextWeek: document.getElementById("btnNextWeek"),
+      btnAutoSuggest: document.getElementById("btnAutoSuggest"),
+      panePlan: document.getElementById("panePlan"),
+      paneDishes: document.getElementById("paneDishes"),
+      weekRangeTitle: document.getElementById("weekRangeTitle"),
+      nutriChips: document.getElementById("nutriChips"),
+      nutriAlert: document.getElementById("nutriAlert"),
+      weekGrid: document.getElementById("weekGrid"),
+      filterProtein: document.getElementById("filterProtein"),
+      dishesList: document.getElementById("dishesList"),
+      dishFormTitle: document.getElementById("dishFormTitle"),
+      btnDishCancelEdit: document.getElementById("btnDishCancelEdit"),
+      dishForm: document.getElementById("dishForm"),
+      dishName: document.getElementById("dishName"),
+      dishProtein: document.getElementById("dishProtein"),
+      dishSpeed: document.getElementById("dishSpeed"),
+      dishSide: document.getElementById("dishSide"),
+      dishIngredients: document.getElementById("dishIngredients"),
+      btnDishSave: document.getElementById("btnDishSave"),
+      // Meal Modal
+      mealModal: document.getElementById("mealModal"),
+      mealForm: document.getElementById("mealForm"),
+      mealModalTitle: document.getElementById("mealModalTitle"),
+      btnMealClose: document.getElementById("btnMealClose"),
+      btnMealCancel: document.getElementById("btnMealCancel"),
+      btnMealClear: document.getElementById("btnMealClear"),
+      btnMealSave: document.getElementById("btnMealSave"),
+      modeGroup: document.getElementById("modeGroup"),
+      homeFields: document.getElementById("homeFields"),
+      outsideFields: document.getElementById("outsideFields"),
+      outsideTitleLabel: document.getElementById("outsideTitleLabel"),
+      mealDishSelect: document.getElementById("mealDishSelect"),
+      mealTitleInput: document.getElementById("mealTitleInput"),
+      mealProteinSelect: document.getElementById("mealProteinSelect"),
+      mealSideInput: document.getElementById("mealSideInput"),
+      outsideTitleInput: document.getElementById("outsideTitleInput"),
+      mealNoteInput: document.getElementById("mealNoteInput"),
+      // PIN
+      pinModal: document.getElementById("pinModal"),
+      pinForm: document.getElementById("pinForm"),
+      pinInput: document.getElementById("pinInput"),
+      pinError: document.getElementById("pinError"),
+      btnPinCancel: document.getElementById("btnPinCancel"),
+      btnPinSubmit: document.getElementById("btnPinSubmit")
+    };
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    function formatDateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+
+    function getMondayOfWeek(dateObj, weekOffset = 0) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const day = d.getDay(); // 0=CN..6=T7
+      const diff = (day === 0 ? -6 : 1 - day) + weekOffset * 7;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    const todayKey = formatDateKey(new Date());
+
+    const state = {
+      familyPin: "",
+      weekOffset: 0,
+      dishes: [],
+      planMap: {}, // key: `${date}_${slot}`
+      editingDishId: null,
+      modalTarget: null, // { date, slot }
+      modalMode: "home"
+    };
+
+    function getWorkerBase() { return CONFIG.WORKER_URL.replace(/\/+$/, ""); }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function showStatus(msg, type = "info") {
+      if (!msg) {
+        els.statusBar.className = "status-bar";
+        els.statusBar.textContent = "";
+        return;
+      }
+      els.statusBar.textContent = msg;
+      els.statusBar.className = `status-bar show ${type === "error" ? "error" : type === "success" ? "success" : ""}`.trim();
+    }
+
+    function restoreSavedPin() {
+      try {
+        const saved = localStorage.getItem(CONFIG.PIN_STORAGE_KEY);
+        if (saved && saved.trim()) { state.familyPin = saved.trim(); return true; }
+      } catch (e) {}
+      return false;
+    }
+
+    function savePin(pin) {
+      state.familyPin = pin.trim();
+      try { localStorage.setItem(CONFIG.PIN_STORAGE_KEY, state.familyPin); } catch (e) {}
+      updateAuthUI();
+    }
+
+    function clearPin() {
+      state.familyPin = "";
+      try { localStorage.removeItem(CONFIG.PIN_STORAGE_KEY); } catch (e) {}
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      if (state.familyPin) {
+        els.btnAuth.textContent = "Thoát PIN";
+        els.btnAuth.classList.remove("primary");
+        els.btnAuth.classList.add("active");
+      } else {
+        els.btnAuth.textContent = "Nhập mã PIN";
+        els.btnAuth.classList.remove("active");
+        els.btnAuth.classList.add("primary");
+      }
+    }
+
+    function openPinModal(errorMsg = "") {
+      els.pinInput.value = "";
+      els.pinError.textContent = errorMsg;
+      els.pinError.classList.toggle("show", Boolean(errorMsg));
+      els.pinModal.classList.add("show");
+      setTimeout(() => els.pinInput.focus(), 50);
+    }
+
+    function closePinModal() {
+      els.pinModal.classList.remove("show");
+      els.pinError.classList.remove("show");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const sep = path.includes("?") ? "&" : "?";
+      const url = `${getWorkerBase()}${path}${sep}pin=${encodeURIComponent(state.familyPin)}`;
+      const res = await fetch(url, options);
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 401) {
+        clearPin();
+        openPinModal("Mã PIN không đúng hoặc đã thay đổi. Vui lòng nhập lại.");
+        throw new Error("Sai mã PIN.");
+      }
+      if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function setTab(tabName) {
+      const isPlan = tabName === "plan";
+      els.btnTabPlan.classList.toggle("active", isPlan);
+      els.btnTabDishes.classList.toggle("active", !isPlan);
+      els.panePlan.style.display = isPlan ? "flex" : "none";
+      els.paneDishes.style.display = isPlan ? "none" : "block";
+      els.weekNavControls.style.display = isPlan ? "flex" : "none";
+      showStatus("");
+    }
+
+    function getWeekDays() {
+      const monday = getMondayOfWeek(new Date(), state.weekOffset);
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        days.push({
+          dateObj: d,
+          dateKey: formatDateKey(d),
+          dayIndex: i, // 0=T2..6=CN
+          isWeekend: i >= 5
+        });
+      }
+      return days;
+    }
+
+    async function loadAllData() {
+      if (!state.familyPin) {
+        openPinModal("Nhập mã PIN gia đình để mở Thực đơn tuần.");
+        return;
+      }
+      const days = getWeekDays();
+      const start = days[0].dateKey;
+      const end = days[6].dateKey;
+      try {
+        const [dishRes, planRes] = await Promise.all([
+          apiFetch("/meals/dishes"),
+          apiFetch(`/meals/plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)
+        ]);
+        state.dishes = dishRes.dishes || [];
+        state.planMap = {};
+        for (const item of (planRes.plans || [])) {
+          state.planMap[`${item.plan_date}_${item.meal_slot}`] = item;
+        }
+        els.dishCountBadge.textContent = String(state.dishes.length);
+        renderWeek();
+        renderDishesList();
+      } catch (err) {
+        showStatus(`Không tải được dữ liệu thực đơn: ${err.message}`, "error");
+      }
+    }
+
+    function renderNutritionBar(days) {
+      const counts = { fish: 0, chicken: 0, pork: 0, beef: 0, egg_veg: 0, outside: 0 };
+      let homeTotal = 0;
+
+      for (const day of days) {
+        const slots = day.isWeekend ? ["lunch", "dinner"] : ["dinner"];
+        for (const slot of slots) {
+          const item = state.planMap[`${day.dateKey}_${slot}`];
+          if (!item || !item.title) continue;
+          if (item.mode === "home") {
+            homeTotal += 1;
+            if (counts[item.protein_group] !== undefined) counts[item.protein_group] += 1;
+          } else {
+            counts.outside += 1;
+          }
+        }
+      }
+
+      els.nutriChips.innerHTML = [
+        `<span class="nutri-chip">🐟 Cá/Hải sản: <b>${counts.fish}</b></span>`,
+        `<span class="nutri-chip">🍗 Gà: <b>${counts.chicken}</b></span>`,
+        `<span class="nutri-chip">🥩 Heo: <b>${counts.pork}</b></span>`,
+        `<span class="nutri-chip">🐄 Bò: <b>${counts.beef}</b></span>`,
+        `<span class="nutri-chip">🥚 Trứng/Đậu: <b>${counts.egg_veg}</b></span>`,
+        counts.outside > 0 ? `<span class="nutri-chip">🍽️ Ăn ngoài/Takeaway: <b>${counts.outside}</b></span>` : ""
+      ].join("");
+
+      if (homeTotal >= 3 && counts.fish === 0) {
+        els.nutriAlert.style.display = "block";
+        els.nutriAlert.textContent = "💡 Gợi ý dinh dưỡng: Tuần này chưa có bữa Cá / Hải sản nào — thêm 1–2 bữa cá để đủ Omega-3 cho cả nhà nhé.";
+      } else {
+        els.nutriAlert.style.display = "none";
+      }
+    }
+
+    function renderSlotHtml(dateKey, slot) {
+      const item = state.planMap[`${dateKey}_${slot}`];
+      const slotLabel = slot === "lunch" ? "☀️ Bữa trưa" : "🌙 Bữa tối";
+
+      if (!item || !item.title) {
+        return `
+          <div class="meal-slot" data-edit-slot="${dateKey}|${slot}">
+            <div class="meal-slot-top">
+              <span class="slot-label">${slotLabel}</span>
+              <span class="section-hint">+ Chọn món</span>
+            </div>
+            <div class="meal-empty">Chưa lên lịch...</div>
+          </div>
+        `;
+      }
+
+      let badgeHtml = "";
+      if (item.mode === "out") {
+        badgeHtml = `<span class="tag out">🍽️ Ăn ngoài</span>`;
+      } else if (item.mode === "takeaway") {
+        badgeHtml = `<span class="tag takeaway">🥡 Takeaway</span>`;
+      } else if (item.protein_group && PROTEIN_META[item.protein_group]) {
+        const pm = PROTEIN_META[item.protein_group];
+        badgeHtml = `<span class="tag ${item.protein_group}">${pm.icon} ${pm.label}</span>`;
+      }
+
+      return `
+        <div class="meal-slot" data-edit-slot="${dateKey}|${slot}">
+          <div class="meal-slot-top">
+            <span class="slot-label">${slotLabel}</span>
+            ${badgeHtml}
+          </div>
+          <div class="meal-title">${escapeHtml(item.title)}</div>
+          ${item.side_dish ? `<div class="meal-sub">🥬 Kèm: ${escapeHtml(item.side_dish)}</div>` : ""}
+          ${item.note ? `<div class="meal-sub">📝 ${escapeHtml(item.note)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderWeek() {
+      const days = getWeekDays();
+      const s = days[0].dateObj;
+      const e = days[6].dateObj;
+      const prefix = state.weekOffset === 0 ? "Tuần này" : state.weekOffset === 1 ? "Tuần tới" : state.weekOffset === -1 ? "Tuần trước" : "Tuần";
+      els.weekRangeTitle.textContent = `${prefix} (${pad2(s.getDate())}/${pad2(s.getMonth() + 1)} – ${pad2(e.getDate())}/${pad2(e.getMonth() + 1)})`;
+
+      renderNutritionBar(days);
+
+      els.weekGrid.innerHTML = days.map((day) => {
+        const dayTitle = day.dateObj.toLocaleDateString("vi-VN", { weekday: "long" });
+        const dateStr = `${pad2(day.dateObj.getDate())}/${pad2(day.dateObj.getMonth() + 1)}`;
+        const slots = day.isWeekend ? ["lunch", "dinner"] : ["dinner"];
+        const cls = [
+          "day-card",
+          day.dateKey === todayKey ? "today" : "",
+          day.isWeekend ? "weekend" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <div class="${cls}">
+            <div class="day-head">
+              <span class="day-name">${escapeHtml(dayTitle)}</span>
+              <span class="day-date">${dateStr}${day.dateKey === todayKey ? " • Hôm nay" : ""}</span>
+            </div>
+            <div class="day-slots">
+              ${slots.map((slot) => renderSlotHtml(day.dateKey, slot)).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- Dishes Library ---
+    function renderDishesList() {
+      const filter = els.filterProtein.value;
+      const list = filter === "all" ? state.dishes : state.dishes.filter((d) => d.protein_group === filter);
+      if (!list.length) {
+        els.dishesList.innerHTML = `<div class="section-hint">Chưa có món nào trong mục này — thêm món quen thuộc của nhà mình ở bảng bên cạnh nhé.</div>`;
+        return;
+      }
+
+      els.dishesList.innerHTML = list.map((d) => {
+        const pm = PROTEIN_META[d.protein_group] || { icon: "🍽️", label: "" };
+        const speedLabel = d.speed === "weekend" ? "🍲 Cuối tuần" : "⚡ Nấu nhanh";
+        return `
+          <div class="dish-item">
+            <div style="min-width:0;">
+              <div style="font-size:0.95rem; font-weight:600;">${escapeHtml(d.name)}</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:5px;">
+                <span class="tag ${escapeHtml(d.protein_group)}">${pm.icon} ${pm.label}</span>
+                <span class="tag">${speedLabel}</span>
+              </div>
+              ${d.side_dish ? `<div class="section-hint" style="margin-top:4px;">🥬 Kèm: ${escapeHtml(d.side_dish)}</div>` : ""}
+              ${d.ingredients ? `<div class="section-hint" style="margin-top:2px;">🛒 ${escapeHtml(d.ingredients)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button type="button" class="btn sm" data-edit-dish="${d.id}">Sửa</button>
+              <button type="button" class="btn sm danger" data-del-dish="${d.id}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetDishForm() {
+      state.editingDishId = null;
+      els.dishFormTitle.textContent = "Thêm món ăn mới";
+      els.btnDishSave.textContent = "Lưu vào kho món";
+      els.btnDishCancelEdit.style.display = "none";
+      els.dishName.value = "";
+      els.dishProtein.value = "fish";
+      els.dishSpeed.value = "quick";
+      els.dishSide.value = "";
+      els.dishIngredients.value = "";
+    }
+
+    // --- Meal Modal ---
+    function setModalMode(mode) {
+      state.modalMode = mode;
+      els.modeGroup.querySelectorAll(".mode-btn").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.mode === mode);
+      });
+      const isHome = mode === "home";
+      els.homeFields.style.display = isHome ? "flex" : "none";
+      els.outsideFields.style.display = isHome ? "none" : "flex";
+      els.outsideTitleLabel.textContent = mode === "out" ? "Tên quán / Địa điểm ăn ngoài" : "Món mua mang về (Takeaway)";
+    }
+
+    function openMealModal(dateKey, slot) {
+      state.modalTarget = { dateKey, slot };
+      const dObj = new Date(dateKey + "T12:00:00");
+      const dayLabel = dObj.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" });
+      els.mealModalTitle.textContent = `${slot === "lunch" ? "Bữa trưa" : "Bữa tối"} • ${dayLabel}`;
+
+      // Populate dish select
+      els.mealDishSelect.innerHTML = `<option value="">-- Chọn từ Kho món ăn (${state.dishes.length}) --</option>` +
+        state.dishes.map((d) => {
+          const pm = PROTEIN_META[d.protein_group]?.icon || "";
+          return `<option value="${d.id}">${pm} ${escapeHtml(d.name)}</option>`;
+        }).join("");
+
+      const existing = state.planMap[`${dateKey}_${slot}`];
+      if (existing) {
+        setModalMode(existing.mode || "home");
+        els.mealDishSelect.value = existing.dish_id ? String(existing.dish_id) : "";
+        if (existing.mode === "home") {
+          els.mealTitleInput.value = existing.title || "";
+          els.mealProteinSelect.value = existing.protein_group || "pork";
+          els.mealSideInput.value = existing.side_dish || "";
+          els.outsideTitleInput.value = "";
+        } else {
+          els.outsideTitleInput.value = existing.title || "";
+          els.mealTitleInput.value = "";
+          els.mealSideInput.value = "";
+        }
+        els.mealNoteInput.value = existing.note || "";
+        els.btnMealClear.style.display = "inline-flex";
+      } else {
+        setModalMode("home");
+        els.mealDishSelect.value = "";
+        els.mealTitleInput.value = "";
+        els.mealProteinSelect.value = "fish";
+        els.mealSideInput.value = "";
+        els.outsideTitleInput.value = "";
+        els.mealNoteInput.value = "";
+        els.btnMealClear.style.display = "none";
+      }
+
+      els.mealModal.classList.add("show");
+    }
+
+    function closeMealModal() {
+      els.mealModal.classList.remove("show");
+      state.modalTarget = null;
+    }
+
+    // --- Auto Suggest T2-T6 ---
+    async function autoSuggestWeekdays() {
+      if (state.dishes.length === 0) {
+        showStatus("Kho món ăn đang trống — hãy thêm vài món quen thuộc vào Kho món ăn trước nhé!", "error");
+        setTab("dishes");
+        return;
+      }
+
+      const days = getWeekDays().slice(0, 5); // T2..T6
+      const emptyDays = days.filter((d) => !state.planMap[`${d.dateKey}_dinner`]?.title);
+      if (emptyDays.length === 0) {
+        showStatus("Các bữa tối T2–T6 tuần này đã có món hết rồi.", "info");
+        return;
+      }
+
+      const quickPool = state.dishes.filter((d) => d.speed === "quick");
+      const pool = quickPool.length >= 3 ? quickPool : state.dishes;
+      const usedIds = new Set(Object.values(state.planMap).map((x) => x.dish_id).filter(Boolean));
+      let lastProtein = "";
+
+      els.btnAutoSuggest.disabled = true;
+      els.btnAutoSuggest.textContent = "Đang xếp...";
+      try {
+        for (const day of emptyDays) {
+          let candidates = pool.filter((d) => !usedIds.has(d.id) && d.protein_group !== lastProtein);
+          if (!candidates.length) candidates = pool.filter((d) => d.protein_group !== lastProtein);
+          if (!candidates.length) candidates = pool;
+
+          const picked = candidates[Math.floor(Math.random() * candidates.length)];
+          usedIds.add(picked.id);
+          lastProtein = picked.protein_group;
+
+          await apiFetch("/meals/plan", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              plan_date: day.dateKey,
+              meal_slot: "dinner",
+              mode: "home",
+              dish_id: picked.id,
+              title: picked.name,
+              side_dish: picked.side_dish || "",
+              protein_group: picked.protein_group,
+              note: ""
+            })
+          });
+        }
+        await loadAllData();
+        showStatus(`Đã gợi ý xong ${emptyDays.length} bữa tối trong tuần! Bấm vào từng bữa nếu muốn đổi món.`, "success");
+      } catch (err) {
+        showStatus(`Lỗi gợi ý thực đơn: ${err.message}`, "error");
+      } finally {
+        els.btnAutoSuggest.disabled = false;
+        els.btnAutoSuggest.textContent = "🎲 Gợi ý T2–T6";
+      }
+    }
+
+    // --- Event Listeners ---
+    els.btnTabPlan.addEventListener("click", () => setTab("plan"));
+    els.btnTabDishes.addEventListener("click", () => setTab("dishes"));
+    els.btnPrevWeek.addEventListener("click", () => { state.weekOffset -= 1; loadAllData(); });
+    els.btnThisWeek.addEventListener("click", () => { state.weekOffset = 0; loadAllData(); });
+    els.btnNextWeek.addEventListener("click", () => { state.weekOffset += 1; loadAllData(); });
+    els.btnAutoSuggest.addEventListener("click", autoSuggestWeekdays);
+
+    els.weekGrid.addEventListener("click", (e) => {
+      const slotEl = e.target.closest("[data-edit-slot]");
+      if (!slotEl) return;
+      const [dateKey, slot] = slotEl.dataset.editSlot.split("|");
+      openMealModal(dateKey, slot);
+    });
+
+    els.modeGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
+      if (btn) setModalMode(btn.dataset.mode);
+    });
+
+    els.mealDishSelect.addEventListener("change", () => {
+      const id = Number(els.mealDishSelect.value);
+      const dish = state.dishes.find((d) => d.id === id);
+      if (!dish) return;
+      els.mealTitleInput.value = dish.name;
+      els.mealProteinSelect.value = dish.protein_group || "pork";
+      els.mealSideInput.value = dish.side_dish || "";
+    });
+
+    els.btnMealClose.addEventListener("click", closeMealModal);
+    els.btnMealCancel.addEventListener("click", closeMealModal);
+    els.mealModal.addEventListener("click", (e) => { if (e.target === els.mealModal) closeMealModal(); });
+
+    els.btnMealClear.addEventListener("click", async () => {
+      if (!state.modalTarget) return;
+      const { dateKey, slot } = state.modalTarget;
+      try {
+        await apiFetch(`/meals/plan?date=${encodeURIComponent(dateKey)}&slot=${encodeURIComponent(slot)}`, { method: "DELETE" });
+        closeMealModal();
+        await loadAllData();
+      } catch (err) { showStatus(`Lỗi xóa bữa ăn: ${err.message}`, "error"); }
+    });
+
+    els.mealForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.modalTarget) return;
+      const { dateKey, slot } = state.modalTarget;
+      const isHome = state.modalMode === "home";
+      const title = (isHome ? els.mealTitleInput.value : els.outsideTitleInput.value).trim();
+      if (!title) {
+        showStatus("Vui lòng nhập tên món hoặc địa điểm ăn.", "error");
+        return;
+      }
+
+      els.btnMealSave.disabled = true;
+      try {
+        await apiFetch("/meals/plan", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            plan_date: dateKey,
+            meal_slot: slot,
+            mode: state.modalMode,
+            dish_id: isHome && els.mealDishSelect.value ? Number(els.mealDishSelect.value) : null,
+            title,
+            side_dish: isHome ? els.mealSideInput.value.trim() : "",
+            protein_group: isHome ? els.mealProteinSelect.value : "",
+            note: els.mealNoteInput.value.trim()
+          })
+        });
+        closeMealModal();
+        await loadAllData();
+      } catch (err) {
+        showStatus(`Lỗi lưu bữa ăn: ${err.message}`, "error");
+      } finally {
+        els.btnMealSave.disabled = false;
+      }
+    });
+
+    els.filterProtein.addEventListener("change", renderDishesList);
+    els.btnDishCancelEdit.addEventListener("click", resetDishForm);
+
+    els.dishesList.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-del-dish]");
+      if (delBtn) {
+        try {
+          await apiFetch(`/meals/dishes/${delBtn.dataset.delDish}`, { method: "DELETE" });
+          showStatus("Đã xóa món ăn khỏi kho.", "success");
+          await loadAllData();
+        } catch (err) { showStatus(`Lỗi xóa món: ${err.message}`, "error"); }
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-dish]");
+      if (editBtn) {
+        const d = state.dishes.find((x) => x.id === Number(editBtn.dataset.editDish));
+        if (!d) return;
+        state.editingDishId = d.id;
+        els.dishFormTitle.textContent = "Sửa món ăn";
+        els.btnDishSave.textContent = "Cập nhật";
+        els.btnDishCancelEdit.style.display = "inline-flex";
+        els.dishName.value = d.name || "";
+        els.dishProtein.value = d.protein_group || "fish";
+        els.dishSpeed.value = d.speed || "quick";
+        els.dishSide.value = d.side_dish || "";
+        els.dishIngredients.value = d.ingredients || "";
+        els.dishName.focus();
+      }
+    });
+
+    els.dishForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: els.dishName.value.trim(),
+        protein_group: els.dishProtein.value,
+        speed: els.dishSpeed.value,
+        side_dish: els.dishSide.value.trim(),
+        ingredients: els.dishIngredients.value.trim()
+      };
+      if (!payload.name) return;
+
+      els.btnDishSave.disabled = true;
+      try {
+        if (state.editingDishId) {
+          await apiFetch(`/meals/dishes/${state.editingDishId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus(`Đã cập nhật món "${payload.name}"!`, "success");
+        } else {
+          await apiFetch("/meals/dishes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus(`Đã lưu món "${payload.name}" vào kho!`, "success");
+        }
+        resetDishForm();
+        await loadAllData();
+      } catch (err) {
+        showStatus(`Lỗi lưu món ăn: ${err.message}`, "error");
+      } finally {
+        els.btnDishSave.disabled = false;
+      }
+    });
+
+    // PIN handlers
+    els.btnAuth.addEventListener("click", () => {
+      if (state.familyPin) { clearPin(); showStatus("Đã thoát mã PIN trên thiết bị này."); }
+      else openPinModal();
+    });
+    els.btnPinCancel.addEventListener("click", closePinModal);
+    els.pinModal.addEventListener("click", (e) => { if (e.target === els.pinModal) closePinModal(); });
+
+    els.pinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = els.pinInput.value.trim();
+      if (!pin) return;
+      els.btnPinSubmit.disabled = true;
+      els.btnPinSubmit.textContent = "Đang kiểm tra...";
+      try {
+        const res = await fetch(`${getWorkerBase()}/test?pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (!res.ok || !data?.ok) throw new Error(data?.error || "Sai mã PIN gia đình.");
+        savePin(pin);
+        closePinModal();
+        await loadAllData();
+      } catch (err) {
+        els.pinError.textContent = err.message;
+        els.pinError.classList.add("show");
+      } finally {
+        els.btnPinSubmit.disabled = false;
+        els.btnPinSubmit.textContent = "Xác nhận";
+      }
+    });
+
+    function init() {
+      renderWeek();
+      if (restoreSavedPin()) {
+        updateAuthUI();
+        loadAllData();
+      } else {
+        updateAuthUI();
+        openPinModal("Nhập mã PIN gia đình để mở Thực đơn tuần.");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
