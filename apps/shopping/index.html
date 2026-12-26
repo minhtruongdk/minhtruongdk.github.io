@@ -204,19 +204,19 @@
     }
     .modal-backdrop.show { display: flex; }
     .modal {
-      width: 100%; max-width: 500px; background: var(--surface); border: 1px solid var(--border);
+      width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
-      max-height: 90vh; overflow-y: auto;
+      max-height: 92vh; overflow-y: auto;
     }
     .madplan-ing-list {
-      display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto;
     }
     .madplan-ing-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
       padding: 9px 11px; font-size: 0.88rem; cursor: pointer;
     }
-    .madplan-ing-row input { width: 17px; height: 17px; accent-color: var(--accent); }
+    .madplan-ing-row input { width: 17px; height: 17px; accent-color: var(--accent); flex-shrink: 0; }
 
     .pin-input {
       width: 100%; background: var(--bg); border: 1px solid var(--border);
@@ -256,6 +256,9 @@
 
     <div id="statusBar" class="status-bar"></div>
 
+    <!-- Input ẩn dùng chung cho chụp / chọn ảnh hóa đơn -->
+    <input type="file" id="receiptFileInput" accept="image/*" style="display:none;" />
+
     <!-- Tabs -->
     <div class="section-head">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -263,15 +266,15 @@
         <button class="btn sm" id="btnTabStaples" type="button">⚡ Đồ hay mua</button>
         <button class="btn sm" id="btnTabStats" type="button">💰 Thống kê chi tiêu</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="listTopActions">
-        <button class="btn sm primary" id="btnImportMadplan" type="button">🍲 Lấy từ Madplan</button>
-        <button class="btn sm danger" id="btnClearChecked" type="button">🧹 Dọn đồ đã mua</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="topActions">
+        <button class="btn sm primary" id="btnScanReceiptTop" type="button">📷 Scan hóa đơn</button>
+        <button class="btn sm" id="btnImportMadplan" type="button">🍲 Lấy từ Madplan</button>
+        <button class="btn sm danger" id="btnClearChecked" type="button">🧹 Dọn đã mua</button>
       </div>
     </div>
 
     <!-- TAB 1: DANH SÁCH MUA SẮM -->
     <main id="paneList" style="display:flex; flex-direction:column; gap:14px;">
-      <!-- Ô thêm nhanh (hỗ trợ nhiều món cách nhau dấu phẩy / giọng nói iPhone) -->
       <div class="panel">
         <div class="panel-body">
           <form id="quickAddForm" class="quick-add-grid">
@@ -309,14 +312,14 @@
       <!-- Bộ lọc theo siêu thị -->
       <div class="store-filters" id="storeFilters"></div>
 
-      <!-- Danh sách cần mua (gom theo quầy) -->
+      <!-- Danh sách cần mua -->
       <div class="panel">
         <div class="panel-head">
           <div>
             <div class="section-title" id="listHeading">Cần mua</div>
             <div class="section-hint">Chạm vào món để đánh dấu đã bỏ vào xe đẩy</div>
           </div>
-          <button type="button" class="btn sm" id="btnQuickLogExpense">💰 Ghi tiền vừa đi chợ</button>
+          <button type="button" class="btn sm" id="btnQuickLogExpense">💰 Ghi tiền đi chợ</button>
         </div>
         <div class="panel-body" id="shoppingListContainer"></div>
       </div>
@@ -392,7 +395,7 @@
           <button type="button" class="btn sm" id="btnNextMonth">›</button>
           <button type="button" class="btn sm" id="btnThisMonth">Tháng này</button>
         </div>
-        <div class="section-hint">Đơn vị tính: DKK (kr.) • Sẵn sàng mở rộng Scan hóa đơn ở Bước 2</div>
+        <button type="button" class="btn sm primary" id="btnScanReceiptStats">📷 Chụp / Scan hóa đơn</button>
       </div>
 
       <div class="stats-cards">
@@ -411,7 +414,6 @@
       </div>
 
       <div class="two-col">
-        <!-- Cột trái: Biểu đồ theo siêu thị + Lịch sử hóa đơn -->
         <div style="display:flex; flex-direction:column; gap:16px;">
           <div class="panel">
             <div class="panel-head">
@@ -428,12 +430,11 @@
           </div>
         </div>
 
-        <!-- Cột phải: Form ghi nhanh hóa đơn đi chợ -->
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="section-title">Ghi nhận hóa đơn đi chợ</div>
-              <div class="section-hint">Nhập nhanh sau khi thanh toán (5 giây)</div>
+              <div class="section-title">Ghi nhận hóa đơn thủ công</div>
+              <div class="section-hint">Hoặc bấm nút 📷 Scan hóa đơn để tự điền</div>
             </div>
           </div>
           <div class="panel-body">
@@ -475,6 +476,71 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- MODAL DUYỆT KẾT QUẢ SCAN HÓA ĐƠN -->
+  <div class="modal-backdrop" id="scanModal" role="dialog" aria-modal="true">
+    <form class="modal" id="scanConfirmForm">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:1.05rem;">📷 Duyệt hóa đơn vừa quét</h2>
+        <button type="button" class="btn sm" id="btnScanClose">✕</button>
+      </div>
+
+      <div id="scanLoadingBox" style="display:none; text-align:center; padding:24px 10px;">
+        <div style="font-size:1.6rem; margin-bottom:8px;">⏳</div>
+        <div style="font-weight:600;">AI đang đọc hóa đơn siêu thị...</div>
+        <div class="section-hint" style="margin-top:4px;">Mất khoảng 3–6 giây để tách tên món và tổng tiền.</div>
+      </div>
+
+      <div id="scanResultBox" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid">
+          <div>
+            <label class="form-label" for="scDate">Ngày mua</label>
+            <input type="date" id="scDate" class="text-input" required />
+          </div>
+          <div>
+            <label class="form-label" for="scStore">Siêu thị</label>
+            <select id="scStore" class="select-input">
+              <option value="Rema 1000">Rema 1000</option>
+              <option value="Netto">Netto</option>
+              <option value="365">365</option>
+              <option value="Chợ Á">Chợ Á</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="scAmount">Tổng tiền (DKK)</label>
+            <input type="number" id="scAmount" class="text-input" step="0.01" min="0.5" required />
+          </div>
+          <div>
+            <label class="form-label" for="scPaidBy">Người đi chợ</label>
+            <select id="scPaidBy" class="select-input">
+              <option value="Far">Far</option>
+              <option value="Mor">Mor</option>
+            </select>
+          </div>
+          <div class="form-full">
+            <label class="form-label" for="scNote">Ghi chú</label>
+            <input type="text" id="scNote" class="text-input" maxlength="160" />
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div class="section-title" style="font-size:0.86rem;">Các món đọc được (<span id="scItemsCount">0</span>)</div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn sm" id="btnScSelectAll">Chọn hết</button>
+            <button type="button" class="btn sm" id="btnScSelectNone">Bỏ chọn</button>
+          </div>
+        </div>
+        <div class="section-hint">Món nào được tick sẽ tự lưu vào mục <b>⚡ Đồ hay mua</b> để lần sau bấm 1 chạm:</div>
+        <div class="madplan-ing-list" id="scItemsList"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="btn sm" id="btnScanCancel">Hủy</button>
+          <button type="submit" class="btn sm primary" id="btnScanSave">Lưu chi tiêu & Đồ hay mua</button>
+        </div>
+      </div>
+    </form>
   </div>
 
   <!-- MODAL LẤY NGUYÊN LIỆU TỪ MADPLAN -->
@@ -549,11 +615,13 @@
     const els = {
       btnAuth: document.getElementById("btnAuth"),
       statusBar: document.getElementById("statusBar"),
+      receiptFileInput: document.getElementById("receiptFileInput"),
       btnTabList: document.getElementById("btnTabList"),
       btnTabStaples: document.getElementById("btnTabStaples"),
       btnTabStats: document.getElementById("btnTabStats"),
       activeCountBadge: document.getElementById("activeCountBadge"),
-      listTopActions: document.getElementById("listTopActions"),
+      btnScanReceiptTop: document.getElementById("btnScanReceiptTop"),
+      btnScanReceiptStats: document.getElementById("btnScanReceiptStats"),
       btnImportMadplan: document.getElementById("btnImportMadplan"),
       btnClearChecked: document.getElementById("btnClearChecked"),
       btnClearCheckedBottom: document.getElementById("btnClearCheckedBottom"),
@@ -600,6 +668,23 @@
       expPaidBy: document.getElementById("expPaidBy"),
       expNote: document.getElementById("expNote"),
       btnSaveExpense: document.getElementById("btnSaveExpense"),
+      // Scan Modal
+      scanModal: document.getElementById("scanModal"),
+      scanConfirmForm: document.getElementById("scanConfirmForm"),
+      btnScanClose: document.getElementById("btnScanClose"),
+      btnScanCancel: document.getElementById("btnScanCancel"),
+      scanLoadingBox: document.getElementById("scanLoadingBox"),
+      scanResultBox: document.getElementById("scanResultBox"),
+      scDate: document.getElementById("scDate"),
+      scStore: document.getElementById("scStore"),
+      scAmount: document.getElementById("scAmount"),
+      scPaidBy: document.getElementById("scPaidBy"),
+      scNote: document.getElementById("scNote"),
+      scItemsCount: document.getElementById("scItemsCount"),
+      btnScSelectAll: document.getElementById("btnScSelectAll"),
+      btnScSelectNone: document.getElementById("btnScSelectNone"),
+      scItemsList: document.getElementById("scItemsList"),
+      btnScanSave: document.getElementById("btnScanSave"),
       // Madplan Modal
       madplanModal: document.getElementById("madplanModal"),
       btnMadplanClose: document.getElementById("btnMadplanClose"),
@@ -632,7 +717,8 @@
       statsYear: nowObj.getFullYear(),
       statsMonth: nowObj.getMonth() + 1,
       madplanWeekOffset: 0,
-      madplanCandidates: []
+      madplanCandidates: [],
+      scannedItems: []
     };
 
     function getWorkerBase() { return CONFIG.WORKER_URL.replace(/\/+$/, ""); }
@@ -725,10 +811,181 @@
       els.paneList.style.display = tabName === "list" ? "flex" : "none";
       els.paneStaples.style.display = tabName === "staples" ? "block" : "none";
       els.paneStats.style.display = tabName === "stats" ? "flex" : "none";
-      els.listTopActions.style.display = tabName === "list" ? "flex" : "none";
+      els.btnImportMadplan.style.display = tabName === "list" ? "inline-flex" : "none";
+      els.btnClearChecked.style.display = tabName === "list" ? "inline-flex" : "none";
       showStatus("");
       if (tabName === "stats") loadExpenses();
     }
+
+    // --- Compress Receipt Image (keep text crisp, max 1280px) ---
+    function compressReceiptImage(file, maxDim = 1280, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không đọc được file ảnh."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Ảnh không hợp lệ."));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            const base64 = dataUrl.split(",")[1] || "";
+            resolve({ base64, mimeType: "image/jpeg" });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // --- Receipt Scanner Flow ---
+    function triggerReceiptScan() {
+      if (!state.familyPin) {
+        openPinModal("Nhập mã PIN gia đình để quét hóa đơn.");
+        return;
+      }
+      els.receiptFileInput.value = "";
+      els.receiptFileInput.click();
+    }
+
+    els.btnScanReceiptTop.addEventListener("click", triggerReceiptScan);
+    els.btnScanReceiptStats.addEventListener("click", triggerReceiptScan);
+
+    const closeScanModal = () => els.scanModal.classList.remove("show");
+    els.btnScanClose.addEventListener("click", closeScanModal);
+    els.btnScanCancel.addEventListener("click", closeScanModal);
+    els.scanModal.addEventListener("click", (e) => { if (e.target === els.scanModal) closeScanModal(); });
+
+    els.receiptFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      els.scanModal.classList.add("show");
+      els.scanLoadingBox.style.display = "block";
+      els.scanResultBox.style.display = "none";
+      showStatus("");
+
+      try {
+        const { base64, mimeType } = await compressReceiptImage(file, 1280, 0.82);
+        const res = await apiFetch("/shopping/scan-receipt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64, mimeType })
+        });
+
+        const r = res.receipt || {};
+        els.scDate.value = /^\d{4}-\d{2}-\d{2}$/.test(r.expense_date || "") ? r.expense_date : formatDateKey(new Date());
+        els.scStore.value = STORES.includes(r.store) ? r.store : "Khác";
+        els.scAmount.value = Number(r.amount || 0) > 0 ? Number(r.amount) : "";
+        els.scNote.value = r.note || `Scan hóa đơn ${els.scStore.value}`;
+
+        state.scannedItems = Array.isArray(r.items) ? r.items : [];
+        els.scItemsCount.textContent = String(state.scannedItems.length);
+
+        if (!state.scannedItems.length) {
+          els.scItemsList.innerHTML = `<div class="section-hint">Không tách được món lẻ nào — bạn vẫn có thể lưu tổng tiền hóa đơn bên trên.</div>`;
+        } else {
+          els.scItemsList.innerHTML = state.scannedItems.map((it, idx) => {
+            const catLabel = CATEGORIES.find((c) => c.id === it.category)?.label || "Khác";
+            const priceStr = it.price ? ` • ${formatDkk(it.price)}` : "";
+            return `
+              <label class="madplan-ing-row">
+                <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                  <input type="checkbox" checked data-sc-idx="${idx}" />
+                  <div style="min-width:0;">
+                    <div style="font-weight:500;">${escapeHtml(it.name)}</div>
+                    <div class="section-hint">${escapeHtml(catLabel)}${escapeHtml(priceStr)}</div>
+                  </div>
+                </div>
+              </label>
+            `;
+          }).join("");
+        }
+
+        els.scanLoadingBox.style.display = "none";
+        els.scanResultBox.style.display = "flex";
+      } catch (err) {
+        closeScanModal();
+        showStatus(`Lỗi scan hóa đơn: ${err.message}`, "error");
+      }
+    });
+
+    els.btnScSelectAll.addEventListener("click", () => {
+      els.scItemsList.querySelectorAll("input[type='checkbox']").forEach((c) => { c.checked = true; });
+    });
+    els.btnScSelectNone.addEventListener("click", () => {
+      els.scItemsList.querySelectorAll("input[type='checkbox']").forEach((c) => { c.checked = false; });
+    });
+
+    els.scanConfirmForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const expenseDate = els.scDate.value;
+      const store = els.scStore.value;
+      const amount = Number(els.scAmount.value);
+      const paidBy = els.scPaidBy.value;
+      const note = els.scNote.value.trim();
+
+      if (!expenseDate || !Number.isFinite(amount) || amount <= 0) {
+        showStatus("Vui lòng kiểm tra lại ngày mua và tổng tiền (DKK).", "error");
+        return;
+      }
+
+      const selectedStaples = [];
+      els.scItemsList.querySelectorAll("input[type='checkbox']:checked").forEach((cb) => {
+        const it = state.scannedItems[Number(cb.dataset.scIdx)];
+        if (it?.name) {
+          selectedStaples.push({ name: it.name, category: it.category || "other", store });
+        }
+      });
+
+      els.btnScanSave.disabled = true;
+      els.btnScanSave.textContent = "Đang lưu...";
+      try {
+        await apiFetch("/shopping/expenses", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            expense_date: expenseDate,
+            store,
+            amount,
+            paid_by: paidBy,
+            note,
+            items_json: JSON.stringify(state.scannedItems)
+          })
+        });
+
+        if (selectedStaples.length > 0) {
+          await apiFetch("/shopping/staples/bulk", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ staples: selectedStaples })
+          });
+        }
+
+        const [y, m] = expenseDate.split("-").map(Number);
+        state.statsYear = y;
+        state.statsMonth = m;
+
+        closeScanModal();
+        await loadShoppingData();
+        setTab("stats");
+        showStatus(`Đã lưu hóa đơn ${formatDkk(amount)} (${store}) và cập nhật ${selectedStaples.length} món vào Đồ hay mua!`, "success");
+      } catch (err) {
+        showStatus(`Lỗi lưu hóa đơn: ${err.message}`, "error");
+      } finally {
+        els.btnScanSave.disabled = false;
+        els.btnScanSave.textContent = "Lưu chi tiêu & Đồ hay mua";
+      }
+    });
 
     // --- Load & Render Shopping List ---
     async function loadShoppingData() {
@@ -750,7 +1007,6 @@
       const uncheckedTotal = state.items.filter((i) => !i.checked).length;
       els.activeCountBadge.textContent = String(uncheckedTotal);
 
-      // Update autocomplete suggestions
       els.stapleSuggestions.innerHTML = state.staples
         .map((s) => `<option value="${escapeHtml(s.name)}"></option>`).join("");
 
@@ -853,7 +1109,7 @@
 
     function renderStaplesManage() {
       if (!state.staples.length) {
-        els.staplesManageList.innerHTML = `<div class="section-hint">Chưa có món hay mua nào. Thêm ở bảng bên cạnh để bấm 1 chạm.</div>`;
+        els.staplesManageList.innerHTML = `<div class="section-hint">Chưa có món hay mua nào. Thêm ở bảng bên cạnh hoặc Scan hóa đơn để tự thêm.</div>`;
         return;
       }
       els.staplesManageList.innerHTML = state.staples.map((s) => {
@@ -977,7 +1233,6 @@
       els.statTripCount.textContent = `${trips} lần`;
       els.statAvgDkk.textContent = formatDkk(avg);
 
-      // Breakdown by store
       const byStore = {};
       for (const st of STORES) byStore[st] = 0;
       for (const e of state.expenses) {
@@ -1003,13 +1258,19 @@
         }).join("");
       }
 
-      // History list
       if (!state.expenses.length) {
         els.expensesHistoryList.innerHTML = `<div class="section-hint">Chưa ghi nhận lần đi chợ nào trong tháng này.</div>`;
       } else {
         els.expensesHistoryList.innerHTML = state.expenses.map((e) => {
           const storeCls = STORE_CLASS[e.store] || "";
           const dStr = e.expense_date ? e.expense_date.split("-").reverse().join("/") : "";
+          let itemCountText = "";
+          if (e.items_json) {
+            try {
+              const parsed = JSON.parse(e.items_json);
+              if (Array.isArray(parsed) && parsed.length > 0) itemCountText = ` • 🧾 ${parsed.length} món`;
+            } catch (err) {}
+          }
           return `
             <div class="shop-item" style="cursor:default;">
               <div style="min-width:0;">
@@ -1018,7 +1279,7 @@
                   <span class="store-tag ${storeCls}" style="margin-left:6px;">${escapeHtml(e.store)}</span>
                 </div>
                 <div class="section-hint" style="margin-top:3px;">
-                  📅 ${escapeHtml(dStr)} • ${escapeHtml(e.paid_by || "Far")}${e.note ? " • " + escapeHtml(e.note) : ""}
+                  📅 ${escapeHtml(dStr)} • ${escapeHtml(e.paid_by || "Far")}${escapeHtml(itemCountText)}${e.note ? " • " + escapeHtml(e.note) : ""}
                 </div>
               </div>
               <button type="button" class="btn sm danger" data-del-exp="${e.id}" title="Xóa">✕</button>
@@ -1037,7 +1298,6 @@
       els.expAmount.focus();
     });
 
-    // Auto-fill category & store if user picks a known staple
     els.addName.addEventListener("change", () => {
       const val = els.addName.value.trim().toLowerCase();
       const match = state.staples.find((s) => s.name.toLowerCase() === val);
@@ -1049,7 +1309,6 @@
       }
     });
 
-    // Quick add (supports comma-separated multi-item input!)
     els.quickAddForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const raw = els.addName.value.trim();
@@ -1087,7 +1346,6 @@
       }
     });
 
-    // 1-tap staple add (works from both quick strip and manage tab)
     async function handleTapStaple(stapleId) {
       const s = state.staples.find((x) => x.id === Number(stapleId));
       if (!s) return;
