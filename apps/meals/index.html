@@ -171,16 +171,21 @@
       padding: 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
       transition: background 0.12s, border-color 0.12s;
     }
     .meal-slot:hover { background: var(--surface-hover); border-color: rgba(16, 185, 129, 0.45); }
     .meal-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .meal-slot-body { display: flex; align-items: center; gap: 11px; }
+    .meal-thumb {
+      width: 58px; height: 58px; border-radius: 8px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0; display: block;
+    }
     .slot-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .meal-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
     .meal-empty { font-size: 0.84rem; color: var(--muted); font-style: italic; }
-    .meal-sub { font-size: 0.8rem; color: var(--muted); }
+    .meal-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
     .tag {
       display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem;
@@ -195,11 +200,30 @@
     .tag.out { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.12); }
     .tag.takeaway { color: #fb923c; border-color: rgba(251, 146, 60, 0.35); background: rgba(251, 146, 60, 0.12); }
 
-    /* Dish Library */
+    /* Dish Library & Image Upload */
     .dish-item {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
     }
+    .dish-left { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .dish-thumb {
+      width: 64px; height: 64px; border-radius: 9px; object-fit: cover;
+      border: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+    }
+    .dish-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+
+    .upload-box {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--bg); border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .upload-preview {
+      width: 64px; height: 64px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; overflow: hidden; flex-shrink: 0; cursor: pointer;
+    }
+    .upload-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .form-full { grid-column: 1 / -1; }
     .form-label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
@@ -320,6 +344,23 @@
                 <label class="form-label" for="dishName">Tên món ăn</label>
                 <input type="text" id="dishName" class="text-input" placeholder="VD: Cá hồi nướng Airfryer, Thịt kho trứng..." maxlength="100" required />
               </div>
+
+              <!-- Upload hình ảnh món ăn -->
+              <div class="form-full">
+                <label class="form-label">Hình ảnh món ăn (tùy chọn)</label>
+                <div class="upload-box">
+                  <div class="upload-preview" id="dishImgPreview" title="Bấm để chọn ảnh món ăn">📷</div>
+                  <input type="file" id="dishImgFile" accept="image/*" style="display:none;" />
+                  <div style="display:flex; flex-direction:column; gap:6px; flex:1; min-width:150px;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn sm" id="btnPickDishImg">Chọn ảnh</button>
+                      <button type="button" class="btn sm danger" id="btnClearDishImg" style="display:none;">Xóa ảnh</button>
+                    </div>
+                    <div class="section-hint">Tự động nén gọn để tải nhanh trên điện thoại & iPad.</div>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label class="form-label" for="dishProtein">Nhóm đạm chính</label>
                 <select id="dishProtein" class="select-input">
@@ -378,6 +419,9 @@
           <select id="mealDishSelect" class="select-input">
             <option value="">-- Tự gõ tên món bên dưới --</option>
           </select>
+        </div>
+        <div id="mealModalImgWrap" style="display:none;">
+          <img id="mealModalImg" src="" alt="Ảnh món ăn" style="width:100%; max-height:150px; object-fit:cover; border-radius:9px; border:1px solid var(--border); display:block;" />
         </div>
         <div>
           <label class="form-label" for="mealTitleInput">Tên món chính</label>
@@ -474,6 +518,10 @@
       btnDishCancelEdit: document.getElementById("btnDishCancelEdit"),
       dishForm: document.getElementById("dishForm"),
       dishName: document.getElementById("dishName"),
+      dishImgPreview: document.getElementById("dishImgPreview"),
+      dishImgFile: document.getElementById("dishImgFile"),
+      btnPickDishImg: document.getElementById("btnPickDishImg"),
+      btnClearDishImg: document.getElementById("btnClearDishImg"),
       dishProtein: document.getElementById("dishProtein"),
       dishSpeed: document.getElementById("dishSpeed"),
       dishSide: document.getElementById("dishSide"),
@@ -492,6 +540,8 @@
       outsideFields: document.getElementById("outsideFields"),
       outsideTitleLabel: document.getElementById("outsideTitleLabel"),
       mealDishSelect: document.getElementById("mealDishSelect"),
+      mealModalImgWrap: document.getElementById("mealModalImgWrap"),
+      mealModalImg: document.getElementById("mealModalImg"),
       mealTitleInput: document.getElementById("mealTitleInput"),
       mealProteinSelect: document.getElementById("mealProteinSelect"),
       mealSideInput: document.getElementById("mealSideInput"),
@@ -511,7 +561,7 @@
 
     function getMondayOfWeek(dateObj, weekOffset = 0) {
       const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-      const day = d.getDay(); // 0=CN..6=T7
+      const day = d.getDay();
       const diff = (day === 0 ? -6 : 1 - day) + weekOffset * 7;
       d.setDate(d.getDate() + diff);
       return d;
@@ -523,9 +573,11 @@
       familyPin: "",
       weekOffset: 0,
       dishes: [],
-      planMap: {}, // key: `${date}_${slot}`
+      dishById: {},
+      planMap: {},
       editingDishId: null,
-      modalTarget: null, // { date, slot }
+      draftDishImageUrl: "",
+      modalTarget: null,
       modalMode: "home"
     };
 
@@ -535,6 +587,29 @@
       return String(str ?? "").replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
+    }
+
+    function compressDishImage(file, maxSize = 360, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không đọc được file ảnh."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Định dạng ảnh không hợp lệ."));
+          img.onload = () => {
+            const side = Math.min(img.width, img.height);
+            const sx = (img.width - side) / 2;
+            const sy = (img.height - side) / 2;
+            const canvas = document.createElement("canvas");
+            canvas.width = maxSize;
+            canvas.height = maxSize;
+            canvas.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function showStatus(msg, type = "info") {
@@ -625,7 +700,7 @@
         days.push({
           dateObj: d,
           dateKey: formatDateKey(d),
-          dayIndex: i, // 0=T2..6=CN
+          dayIndex: i,
           isWeekend: i >= 5
         });
       }
@@ -646,6 +721,9 @@
           apiFetch(`/meals/plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)
         ]);
         state.dishes = dishRes.dishes || [];
+        state.dishById = {};
+        for (const d of state.dishes) state.dishById[d.id] = d;
+
         state.planMap = {};
         for (const item of (planRes.plans || [])) {
           state.planMap[`${item.plan_date}_${item.meal_slot}`] = item;
@@ -719,15 +797,23 @@
         badgeHtml = `<span class="tag ${item.protein_group}">${pm.icon} ${pm.label}</span>`;
       }
 
+      const linkedDish = item.dish_id ? state.dishById[item.dish_id] : null;
+      const thumbUrl = (item.mode === "home" && linkedDish?.image_url) ? linkedDish.image_url : "";
+
       return `
         <div class="meal-slot" data-edit-slot="${dateKey}|${slot}">
           <div class="meal-slot-top">
             <span class="slot-label">${slotLabel}</span>
             ${badgeHtml}
           </div>
-          <div class="meal-title">${escapeHtml(item.title)}</div>
-          ${item.side_dish ? `<div class="meal-sub">🥬 Kèm: ${escapeHtml(item.side_dish)}</div>` : ""}
-          ${item.note ? `<div class="meal-sub">📝 ${escapeHtml(item.note)}</div>` : ""}
+          <div class="meal-slot-body">
+            ${thumbUrl ? `<img class="meal-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.title)}" />` : ""}
+            <div style="min-width:0;">
+              <div class="meal-title">${escapeHtml(item.title)}</div>
+              ${item.side_dish ? `<div class="meal-sub">🥬 Kèm: ${escapeHtml(item.side_dish)}</div>` : ""}
+              ${item.note ? `<div class="meal-sub">📝 ${escapeHtml(item.note)}</div>` : ""}
+            </div>
+          </div>
         </div>
       `;
     }
@@ -766,6 +852,16 @@
     }
 
     // --- Dishes Library ---
+    function updateDishImgPreview() {
+      if (state.draftDishImageUrl) {
+        els.dishImgPreview.innerHTML = `<img src="${escapeHtml(state.draftDishImageUrl)}" alt="Ảnh món" />`;
+        els.btnClearDishImg.style.display = "inline-flex";
+      } else {
+        els.dishImgPreview.innerHTML = "📷";
+        els.btnClearDishImg.style.display = "none";
+      }
+    }
+
     function renderDishesList() {
       const filter = els.filterProtein.value;
       const list = filter === "all" ? state.dishes : state.dishes.filter((d) => d.protein_group === filter);
@@ -777,16 +873,22 @@
       els.dishesList.innerHTML = list.map((d) => {
         const pm = PROTEIN_META[d.protein_group] || { icon: "🍽️", label: "" };
         const speedLabel = d.speed === "weekend" ? "🍲 Cuối tuần" : "⚡ Nấu nhanh";
+        const thumbHtml = d.image_url
+          ? `<div class="dish-thumb"><img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}" /></div>`
+          : `<div class="dish-thumb">${pm.icon}</div>`;
         return `
           <div class="dish-item">
-            <div style="min-width:0;">
-              <div style="font-size:0.95rem; font-weight:600;">${escapeHtml(d.name)}</div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:5px;">
-                <span class="tag ${escapeHtml(d.protein_group)}">${pm.icon} ${pm.label}</span>
-                <span class="tag">${speedLabel}</span>
+            <div class="dish-left">
+              ${thumbHtml}
+              <div style="min-width:0;">
+                <div style="font-size:0.95rem; font-weight:600;">${escapeHtml(d.name)}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:5px;">
+                  <span class="tag ${escapeHtml(d.protein_group)}">${pm.icon} ${pm.label}</span>
+                  <span class="tag">${speedLabel}</span>
+                </div>
+                ${d.side_dish ? `<div class="section-hint" style="margin-top:4px;">🥬 Kèm: ${escapeHtml(d.side_dish)}</div>` : ""}
+                ${d.ingredients ? `<div class="section-hint" style="margin-top:2px;">🛒 ${escapeHtml(d.ingredients)}</div>` : ""}
               </div>
-              ${d.side_dish ? `<div class="section-hint" style="margin-top:4px;">🥬 Kèm: ${escapeHtml(d.side_dish)}</div>` : ""}
-              ${d.ingredients ? `<div class="section-hint" style="margin-top:2px;">🛒 ${escapeHtml(d.ingredients)}</div>` : ""}
             </div>
             <div style="display:flex; gap:5px; flex-shrink:0;">
               <button type="button" class="btn sm" data-edit-dish="${d.id}">Sửa</button>
@@ -799,6 +901,8 @@
 
     function resetDishForm() {
       state.editingDishId = null;
+      state.draftDishImageUrl = "";
+      updateDishImgPreview();
       els.dishFormTitle.textContent = "Thêm món ăn mới";
       els.btnDishSave.textContent = "Lưu vào kho món";
       els.btnDishCancelEdit.style.display = "none";
@@ -821,13 +925,23 @@
       els.outsideTitleLabel.textContent = mode === "out" ? "Tên quán / Địa điểm ăn ngoài" : "Món mua mang về (Takeaway)";
     }
 
+    function updateModalDishImage(dishId) {
+      const dish = dishId ? state.dishById[Number(dishId)] : null;
+      if (dish?.image_url) {
+        els.mealModalImg.src = dish.image_url;
+        els.mealModalImgWrap.style.display = "block";
+      } else {
+        els.mealModalImg.src = "";
+        els.mealModalImgWrap.style.display = "none";
+      }
+    }
+
     function openMealModal(dateKey, slot) {
       state.modalTarget = { dateKey, slot };
       const dObj = new Date(dateKey + "T12:00:00");
       const dayLabel = dObj.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" });
       els.mealModalTitle.textContent = `${slot === "lunch" ? "Bữa trưa" : "Bữa tối"} • ${dayLabel}`;
 
-      // Populate dish select
       els.mealDishSelect.innerHTML = `<option value="">-- Chọn từ Kho món ăn (${state.dishes.length}) --</option>` +
         state.dishes.map((d) => {
           const pm = PROTEIN_META[d.protein_group]?.icon || "";
@@ -838,6 +952,7 @@
       if (existing) {
         setModalMode(existing.mode || "home");
         els.mealDishSelect.value = existing.dish_id ? String(existing.dish_id) : "";
+        updateModalDishImage(existing.dish_id);
         if (existing.mode === "home") {
           els.mealTitleInput.value = existing.title || "";
           els.mealProteinSelect.value = existing.protein_group || "pork";
@@ -853,6 +968,7 @@
       } else {
         setModalMode("home");
         els.mealDishSelect.value = "";
+        updateModalDishImage(null);
         els.mealTitleInput.value = "";
         els.mealProteinSelect.value = "fish";
         els.mealSideInput.value = "";
@@ -877,7 +993,7 @@
         return;
       }
 
-      const days = getWeekDays().slice(0, 5); // T2..T6
+      const days = getWeekDays().slice(0, 5);
       const emptyDays = days.filter((d) => !state.planMap[`${d.dateKey}_dinner`]?.title);
       if (emptyDays.length === 0) {
         showStatus("Các bữa tối T2–T6 tuần này đã có món hết rồi.", "info");
@@ -926,6 +1042,31 @@
       }
     }
 
+    // --- Dish Image Upload Handlers ---
+    function triggerDishImgPicker() { els.dishImgFile.value = ""; els.dishImgFile.click(); }
+    els.dishImgPreview.addEventListener("click", triggerDishImgPicker);
+    els.btnPickDishImg.addEventListener("click", triggerDishImgPicker);
+    els.btnClearDishImg.addEventListener("click", () => {
+      state.draftDishImageUrl = "";
+      updateDishImgPreview();
+    });
+
+    els.dishImgFile.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      els.btnPickDishImg.disabled = true;
+      els.btnPickDishImg.textContent = "Đang nén ảnh...";
+      try {
+        state.draftDishImageUrl = await compressDishImage(file, 360, 0.78);
+        updateDishImgPreview();
+      } catch (err) {
+        showStatus(`Lỗi xử lý ảnh: ${err.message}`, "error");
+      } finally {
+        els.btnPickDishImg.disabled = false;
+        els.btnPickDishImg.textContent = "Chọn ảnh";
+      }
+    });
+
     // --- Event Listeners ---
     els.btnTabPlan.addEventListener("click", () => setTab("plan"));
     els.btnTabDishes.addEventListener("click", () => setTab("dishes"));
@@ -948,7 +1089,8 @@
 
     els.mealDishSelect.addEventListener("change", () => {
       const id = Number(els.mealDishSelect.value);
-      const dish = state.dishes.find((d) => d.id === id);
+      const dish = state.dishById[id];
+      updateModalDishImage(id);
       if (!dish) return;
       els.mealTitleInput.value = dish.name;
       els.mealProteinSelect.value = dish.protein_group || "pork";
@@ -1021,9 +1163,11 @@
 
       const editBtn = e.target.closest("[data-edit-dish]");
       if (editBtn) {
-        const d = state.dishes.find((x) => x.id === Number(editBtn.dataset.editDish));
+        const d = state.dishById[Number(editBtn.dataset.editDish)];
         if (!d) return;
         state.editingDishId = d.id;
+        state.draftDishImageUrl = d.image_url || "";
+        updateDishImgPreview();
         els.dishFormTitle.textContent = "Sửa món ăn";
         els.btnDishSave.textContent = "Cập nhật";
         els.btnDishCancelEdit.style.display = "inline-flex";
@@ -1043,7 +1187,8 @@
         protein_group: els.dishProtein.value,
         speed: els.dishSpeed.value,
         side_dish: els.dishSide.value.trim(),
-        ingredients: els.dishIngredients.value.trim()
+        ingredients: els.dishIngredients.value.trim(),
+        image_url: state.draftDishImageUrl || ""
       };
       if (!payload.name) return;
 
