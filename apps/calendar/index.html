@@ -1,1 +1,1234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/jpeg" href="/icon.jpg" />
+  <link rel="apple-touch-icon" href="/icon.jpg" />
+  <meta name="apple-mobile-web-app-title" content="TgpT Kalender" />
+  <title>TgpT • Kalender Gia đình</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1c2029;
+      --surface-hover: #1f242e;
+      --border: #262c38;
+      --text: #eef2f7;
+      --muted: #8b95a7;
+      --accent: #10b981;
+      --accent-dim: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --bday: #f472b6;
+      --bday-dim: rgba(244, 114, 182, 0.14);
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--accent-dim); border: 1px solid rgba(16, 185, 129, 0.35);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .brand-text h1 { font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+    .brand-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      background: #202530; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; height: 38px; padding: 0 14px; font-size: 0.86rem; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s; text-decoration: none;
+    }
+    .btn:hover { background: #2a303e; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: #062117; border-color: var(--accent); font-weight: 600; }
+    .btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .btn.danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8rem; }
+
+    .text-input, .select-input {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; color: var(--text); font-size: 0.9rem; outline: none; width: 100%;
+    }
+    .text-input:focus, .select-input:focus { border-color: var(--accent); }
+
+    .status-bar {
+      display: none; font-size: 0.85rem; line-height: 1.45; padding: 10px 14px;
+      border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-bar.show { display: block; }
+    .status-bar.error { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
+    .status-bar.success { border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; background: rgba(16, 185, 129, 0.08); }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .section-title { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+    .section-hint { font-size: 0.8rem; color: var(--muted); }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .panel-head {
+      padding: 14px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+
+    /* Upcoming Birthdays Strip */
+    .bday-strip {
+      background: var(--surface);
+      border: 1px solid rgba(244, 114, 182, 0.32);
+      border-left: 4px solid var(--bday);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bday-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .bday-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bday-chip {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem;
+    }
+    .bday-chip.today { background: var(--bday-dim); border-color: var(--bday); color: #fbcfe8; }
+    .bday-countdown {
+      font-size: 0.74rem; padding: 2px 7px; border-radius: 999px;
+      background: var(--bday-dim); color: #f9a8d4; font-weight: 600;
+    }
+
+    /* Filters & Calendar Grid */
+    .cal-filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .cal-filter-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; height: 32px; padding: 0 12px; font-size: 0.8rem; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .cal-filter-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); font-weight: 600; }
+    .cal-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+    .cal-month-label { font-size: 1rem; font-weight: 600; text-transform: capitalize; }
+
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+      text-align: center; font-size: 0.76rem; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-cell {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+      min-height: 64px; padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    }
+    .cal-cell:hover { background: var(--surface-hover); }
+    .cal-cell.other-month { opacity: 0.35; }
+    .cal-cell.today { border-color: var(--accent); }
+    .cal-cell.selected { background: var(--accent-dim); border-color: var(--accent); }
+    .cal-day-num { font-size: 0.84rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+    .cal-dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+
+    /* Event Cards */
+    .cal-event-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-left: 4px solid var(--ev-color, var(--accent)); border-radius: 10px;
+      padding: 11px 13px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .cal-event-card.bday-card { border-left-color: var(--bday); background: rgba(244, 114, 182, 0.08); }
+    .ev-title { font-size: 0.94rem; font-weight: 500; }
+    .repeat-pill {
+      display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem;
+      padding: 2px 7px; border-radius: 999px; background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc; font-weight: 600; margin-left: 5px;
+    }
+
+    /* Forms */
+    .cal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cal-form-full { grid-column: 1 / -1; }
+    .form-label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.86rem;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; cursor: pointer;
+    }
+    .checkbox-row input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+    .history-item {
+      font-size: 0.82rem; color: var(--muted); padding: 8px 0;
+      border-bottom: 1px solid var(--border); line-height: 1.45;
+    }
+    .history-item:last-child { border-bottom: none; }
+
+    /* PIN Modal */
+    .pin-modal-backdrop {
+      position: fixed; inset: 0; background: rgba(8, 10, 14, 0.8);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .pin-modal-backdrop.show { display: flex; }
+    .pin-modal {
+      width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .pin-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 14px; color: var(--text); font-size: 1.05rem; letter-spacing: 2px; outline: none;
+    }
+    .pin-error { display: none; font-size: 0.82rem; color: #fca5a5; }
+    .pin-error.show { display: block; }
+    .pin-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media (max-width: 820px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      body { padding: 14px 12px 32px; }
+      .cal-cell { min-height: 52px; padding: 4px; }
+      .cal-form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">📅</span>
+        <div class="brand-text">
+          <h1>Kalender Gia đình</h1>
+          <div class="brand-sub">Lịch sinh hoạt • Năng khiếu hằng tuần • Sinh nhật</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a class="btn" href="/">← Trang chủ TgpT</a>
+        <button class="btn primary" id="btnAuth" type="button">Nhập mã PIN</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <!-- Thanh chuyển Tab -->
+    <div class="section-head">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn sm active" id="btnTabMonth" type="button">📅 Lịch tháng</button>
+        <button class="btn sm" id="btnTabBirthdays" type="button">🎂 Sinh nhật người thân</button>
+        <button class="btn sm" id="btnTabHistory" type="button">🕒 Lịch sử sửa</button>
+      </div>
+      <button type="button" class="btn sm" id="btnQuickAddBday">+ Thêm sinh nhật</button>
+    </div>
+
+    <!-- Dải Sinh nhật sắp tới -->
+    <div class="bday-strip">
+      <div class="bday-strip-head">
+        <div class="section-title">🎂 Sinh nhật sắp tới của gia đình & người thân</div>
+      </div>
+      <div class="bday-chips" id="calBdayChips">
+        <div class="section-hint">Chưa có sinh nhật nào — bấm "+ Thêm sinh nhật" để thêm người thân nhé.</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: LỊCH THÁNG -->
+    <main id="paneMonth" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="cal-filters" id="calFilters"></div>
+
+      <div class="two-col">
+        <!-- Lưới lịch tháng -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="cal-nav">
+              <button type="button" class="btn sm" id="btnCalPrev">‹</button>
+              <div class="cal-month-label" id="calMonthLabel">Tháng</div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn sm" id="btnCalToday">Hôm nay</button>
+                <button type="button" class="btn sm" id="btnCalNext">›</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="cal-weekdays">
+              <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+
+        <!-- Chi tiết ngày & Form thêm/sửa -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="section-title" id="calSelectedDateLabel">Ngày đang chọn</div>
+                <div class="section-hint" id="calSelectedCount"></div>
+              </div>
+            </div>
+            <div class="panel-body" id="calDayEventsList"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div class="section-title" id="calFormTitle">Thêm sự kiện mới</div>
+              <button type="button" class="btn sm" id="btnCalCancelEdit" style="display:none;">Hủy sửa</button>
+            </div>
+            <div class="panel-body">
+              <form id="calEventForm" class="cal-form-grid">
+                <div class="cal-form-full">
+                  <label class="form-label" for="evTitle">Tên sự kiện</label>
+                  <input type="text" id="evTitle" class="text-input" placeholder="VD: Học bơi, Học vẽ, Khám răng..." maxlength="120" required />
+                </div>
+                <div>
+                  <label class="form-label" for="evDate">Ngày bắt đầu</label>
+                  <input type="date" id="evDate" class="text-input" required />
+                </div>
+                <div>
+                  <label class="form-label" for="evProfile">Dành cho ai</label>
+                  <select id="evProfile" class="select-input">
+                    <option value="family">🏠 Cả nhà (Fælles)</option>
+                    <option value="bo">👨 Far</option>
+                    <option value="me">👩 Mor</option>
+                    <option value="chloe">👧 Chloe</option>
+                    <option value="minhhy">👦 Minh-Hy</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" for="evStart">Giờ bắt đầu (tùy chọn)</label>
+                  <input type="time" id="evStart" class="text-input" />
+                </div>
+                <div>
+                  <label class="form-label" for="evEnd">Giờ kết thúc (tùy chọn)</label>
+                  <input type="time" id="evEnd" class="text-input" />
+                </div>
+
+                <!-- Tùy chọn lặp hằng tuần -->
+                <div class="cal-form-full">
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="evRepeatWeekly" />
+                    <span>🔁 Lặp lại hằng tuần (VD: lịch học năng khiếu cố định)</span>
+                  </label>
+                </div>
+                <div class="cal-form-full" id="repeatUntilWrap" style="display:none;">
+                  <label class="form-label" for="evRepeatUntil">Lặp đến ngày (để trống nếu lặp dài hạn)</label>
+                  <input type="date" id="evRepeatUntil" class="text-input" />
+                </div>
+
+                <div>
+                  <label class="form-label" for="evActor">Người ghi lịch</label>
+                  <select id="evActor" class="select-input">
+                    <option value="Far">Far</option>
+                    <option value="Mor">Mor</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" for="evLocation">Địa điểm (tùy chọn)</label>
+                  <input type="text" id="evLocation" class="text-input" placeholder="VD: Glostrup..." maxlength="100" />
+                </div>
+                <div class="cal-form-full">
+                  <label class="form-label" for="evNote">Ghi chú (tùy chọn)</label>
+                  <input type="text" id="evNote" class="text-input" placeholder="Mang đồ bơi, giấy tờ..." maxlength="200" />
+                </div>
+                <div class="cal-form-full" style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                  <button type="submit" class="btn primary" id="btnCalSaveEvent">Lưu sự kiện</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: SINH NHẬT NGƯỜI THÂN -->
+    <section id="paneBirthdays" style="display:none;">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Danh sách Sinh nhật (tự lặp hằng năm)</div>
+              <div class="section-hint">Sắp xếp theo sinh nhật gần nhất trước</div>
+            </div>
+          </div>
+          <div class="panel-body" id="bdayFullList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="section-title" id="bdayFormTitle">Thêm sinh nhật người thân</div>
+            <button type="button" class="btn sm" id="btnBdayCancelEdit" style="display:none;">Hủy sửa</button>
+          </div>
+          <div class="panel-body">
+            <form id="bdayForm" class="cal-form-grid">
+              <div class="cal-form-full">
+                <label class="form-label" for="bdayName">Tên người thân</label>
+                <input type="text" id="bdayName" class="text-input" placeholder="VD: Bà nội, Chú Minh, Cô Lan..." maxlength="80" required />
+              </div>
+              <div>
+                <label class="form-label" for="bdayDay">Ngày sinh (1–31)</label>
+                <input type="number" id="bdayDay" class="text-input" min="1" max="31" placeholder="15" required />
+              </div>
+              <div>
+                <label class="form-label" for="bdayMonth">Tháng sinh (1–12)</label>
+                <input type="number" id="bdayMonth" class="text-input" min="1" max="12" placeholder="8" required />
+              </div>
+              <div>
+                <label class="form-label" for="bdayYear">Năm sinh (tùy chọn — để tính tuổi)</label>
+                <input type="number" id="bdayYear" class="text-input" min="1920" max="2035" placeholder="VD: 1960" />
+              </div>
+              <div>
+                <label class="form-label" for="bdayRelation">Quan hệ</label>
+                <select id="bdayRelation" class="select-input">
+                  <option value="Gia đình">🏠 Gia đình</option>
+                  <option value="Ông bà / Bố mẹ">👵 Ông bà / Bố mẹ</option>
+                  <option value="Họ hàng">👨‍👩‍👧 Họ hàng</option>
+                  <option value="Bạn thân">🤝 Bạn thân</option>
+                  <option value="Bạn của con">🎈 Bạn của con</option>
+                </select>
+              </div>
+              <div class="cal-form-full">
+                <label class="form-label" for="bdayNote">Ghi chú quà tặng / sở thích (tùy chọn)</label>
+                <input type="text" id="bdayNote" class="text-input" placeholder="VD: Thích hoa lan, bánh kem socola..." maxlength="150" />
+              </div>
+              <div class="cal-form-full" style="display:flex; justify-content:flex-end; margin-top:4px;">
+                <button type="submit" class="btn primary" id="btnBdaySave">Lưu sinh nhật</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LỊCH SỬ SỬA -->
+    <section id="paneHistory" style="display:none;">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-title">Lịch sử chỉnh sửa Kalender (Historik)</div>
+            <div class="section-hint">Ghi nhận ai vừa thêm, sửa hoặc xóa lịch gần đây</div>
+          </div>
+        </div>
+        <div class="panel-body" id="calHistoryList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PIN Modal dùng chung -->
+  <div class="pin-modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <form class="pin-modal" id="pinForm">
+      <h2 id="pinModalTitle">Mở khóa Kalender Gia đình</h2>
+      <p style="font-size:0.85rem; color:var(--muted); line-height:1.45;">Nhập mã PIN gia đình (dùng chung với Trang chủ, Profil và Kho Nhạc).</p>
+      <input type="password" id="pinInput" class="pin-input" placeholder="Nhập mã PIN..." autocomplete="current-password" />
+      <div class="pin-error" id="pinError"></div>
+      <div class="pin-actions">
+        <button type="button" class="btn" id="btnPinCancel">Đóng</button>
+        <button type="submit" class="btn primary" id="btnPinSubmit">Xác nhận</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const CONFIG = {
+      WORKER_URL: "https://drive-music-proxy.leegulve.workers.dev",
+      PIN_STORAGE_KEY: "drive_music_family_pin_v1"
+    };
+
+    const MEMBER_COLORS = {
+      family: "#10b981",
+      bo: "#0ea5e9",
+      me: "#ec4899",
+      chloe: "#8b5cf6",
+      minhhy: "#f59e0b",
+      birthday: "#f472b6"
+    };
+
+    const MEMBER_LABELS = {
+      family: "Cả nhà",
+      bo: "Far",
+      me: "Mor",
+      chloe: "Chloe",
+      minhhy: "Minh-Hy"
+    };
+
+    const els = {
+      btnAuth: document.getElementById("btnAuth"),
+      statusBar: document.getElementById("statusBar"),
+      btnTabMonth: document.getElementById("btnTabMonth"),
+      btnTabBirthdays: document.getElementById("btnTabBirthdays"),
+      btnTabHistory: document.getElementById("btnTabHistory"),
+      btnQuickAddBday: document.getElementById("btnQuickAddBday"),
+      calBdayChips: document.getElementById("calBdayChips"),
+      paneMonth: document.getElementById("paneMonth"),
+      paneBirthdays: document.getElementById("paneBirthdays"),
+      paneHistory: document.getElementById("paneHistory"),
+      calFilters: document.getElementById("calFilters"),
+      btnCalPrev: document.getElementById("btnCalPrev"),
+      btnCalNext: document.getElementById("btnCalNext"),
+      btnCalToday: document.getElementById("btnCalToday"),
+      calMonthLabel: document.getElementById("calMonthLabel"),
+      calGrid: document.getElementById("calGrid"),
+      calSelectedDateLabel: document.getElementById("calSelectedDateLabel"),
+      calSelectedCount: document.getElementById("calSelectedCount"),
+      calDayEventsList: document.getElementById("calDayEventsList"),
+      calFormTitle: document.getElementById("calFormTitle"),
+      btnCalCancelEdit: document.getElementById("btnCalCancelEdit"),
+      calEventForm: document.getElementById("calEventForm"),
+      evTitle: document.getElementById("evTitle"),
+      evDate: document.getElementById("evDate"),
+      evProfile: document.getElementById("evProfile"),
+      evStart: document.getElementById("evStart"),
+      evEnd: document.getElementById("evEnd"),
+      evRepeatWeekly: document.getElementById("evRepeatWeekly"),
+      repeatUntilWrap: document.getElementById("repeatUntilWrap"),
+      evRepeatUntil: document.getElementById("evRepeatUntil"),
+      evActor: document.getElementById("evActor"),
+      evLocation: document.getElementById("evLocation"),
+      evNote: document.getElementById("evNote"),
+      btnCalSaveEvent: document.getElementById("btnCalSaveEvent"),
+      bdayFullList: document.getElementById("bdayFullList"),
+      bdayFormTitle: document.getElementById("bdayFormTitle"),
+      btnBdayCancelEdit: document.getElementById("btnBdayCancelEdit"),
+      bdayForm: document.getElementById("bdayForm"),
+      bdayName: document.getElementById("bdayName"),
+      bdayDay: document.getElementById("bdayDay"),
+      bdayMonth: document.getElementById("bdayMonth"),
+      bdayYear: document.getElementById("bdayYear"),
+      bdayRelation: document.getElementById("bdayRelation"),
+      bdayNote: document.getElementById("bdayNote"),
+      btnBdaySave: document.getElementById("btnBdaySave"),
+      calHistoryList: document.getElementById("calHistoryList"),
+      pinModal: document.getElementById("pinModal"),
+      pinForm: document.getElementById("pinForm"),
+      pinInput: document.getElementById("pinInput"),
+      pinError: document.getElementById("pinError"),
+      btnPinCancel: document.getElementById("btnPinCancel"),
+      btnPinSubmit: document.getElementById("btnPinSubmit")
+    };
+
+    const nowObj = new Date();
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const toDateKey = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+    const todayKey = toDateKey(nowObj.getFullYear(), nowObj.getMonth() + 1, nowObj.getDate());
+
+    const state = {
+      familyPin: "",
+      calYear: nowObj.getFullYear(),
+      calMonth: nowObj.getMonth() + 1,
+      calSelectedDate: todayKey,
+      calFilter: "all",
+      calTab: "month",
+      calEvents: [],
+      calBirthdays: [],
+      calHistory: [],
+      calAulaEvents: [],
+      editingEventId: null,
+      editingBdayId: null
+    };
+
+    function getWorkerBase() { return CONFIG.WORKER_URL.replace(/\/+$/, ""); }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function showStatus(msg, type = "info") {
+      if (!msg) {
+        els.statusBar.className = "status-bar";
+        els.statusBar.textContent = "";
+        return;
+      }
+      els.statusBar.textContent = msg;
+      els.statusBar.className = `status-bar show ${type === "error" ? "error" : type === "success" ? "success" : ""}`.trim();
+    }
+
+    function restoreSavedPin() {
+      try {
+        const saved = localStorage.getItem(CONFIG.PIN_STORAGE_KEY);
+        if (saved && saved.trim()) { state.familyPin = saved.trim(); return true; }
+      } catch (e) {}
+      return false;
+    }
+
+    function savePin(pin) {
+      state.familyPin = pin.trim();
+      try { localStorage.setItem(CONFIG.PIN_STORAGE_KEY, state.familyPin); } catch (e) {}
+      updateAuthUI();
+    }
+
+    function clearPin() {
+      state.familyPin = "";
+      try { localStorage.removeItem(CONFIG.PIN_STORAGE_KEY); } catch (e) {}
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      if (state.familyPin) {
+        els.btnAuth.textContent = "Thoát PIN";
+        els.btnAuth.classList.remove("primary");
+        els.btnAuth.classList.add("active");
+      } else {
+        els.btnAuth.textContent = "Nhập mã PIN";
+        els.btnAuth.classList.remove("active");
+        els.btnAuth.classList.add("primary");
+      }
+    }
+
+    function openPinModal(errorMsg = "") {
+      els.pinInput.value = "";
+      els.pinError.textContent = errorMsg;
+      els.pinError.classList.toggle("show", Boolean(errorMsg));
+      els.pinModal.classList.add("show");
+      setTimeout(() => els.pinInput.focus(), 50);
+    }
+
+    function closePinModal() {
+      els.pinModal.classList.remove("show");
+      els.pinError.classList.remove("show");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const sep = path.includes("?") ? "&" : "?";
+      const url = `${getWorkerBase()}${path}${sep}pin=${encodeURIComponent(state.familyPin)}`;
+      const res = await fetch(url, options);
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 401) {
+        clearPin();
+        openPinModal("Mã PIN không đúng hoặc đã thay đổi. Vui lòng nhập lại.");
+        throw new Error("Sai mã PIN.");
+      }
+      if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function setTab(tabName) {
+      state.calTab = tabName;
+      els.btnTabMonth.classList.toggle("active", tabName === "month");
+      els.btnTabBirthdays.classList.toggle("active", tabName === "birthdays");
+      els.btnTabHistory.classList.toggle("active", tabName === "history");
+      els.paneMonth.style.display = tabName === "month" ? "flex" : "none";
+      els.paneBirthdays.style.display = tabName === "birthdays" ? "block" : "none";
+      els.paneHistory.style.display = tabName === "history" ? "block" : "none";
+      showStatus("");
+    }
+
+    // --- Birthdays helpers ---
+    function computeBirthdayInfo(b) {
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let nextYear = now.getFullYear();
+      let nextDate = new Date(nextYear, b.birth_month - 1, b.birth_day);
+      if (nextDate < todayMid) {
+        nextYear += 1;
+        nextDate = new Date(nextYear, b.birth_month - 1, b.birth_day);
+      }
+      const daysUntil = Math.round((nextDate - todayMid) / 86400000);
+      const turningAge = b.birth_year ? (nextYear - Number(b.birth_year)) : null;
+      return { ...b, daysUntil, turningAge, nextYear };
+    }
+
+    function getSortedBirthdays() {
+      return state.calBirthdays.map(computeBirthdayInfo).sort((a, b) => a.daysUntil - b.daysUntil);
+    }
+
+    function renderUpcomingBirthdays() {
+      const topSoon = getSortedBirthdays().slice(0, 5);
+      if (!topSoon.length) {
+        els.calBdayChips.innerHTML = `<div class="section-hint">Chưa có sinh nhật nào — bấm "+ Thêm sinh nhật" để thêm người thân nhé.</div>`;
+        return;
+      }
+      els.calBdayChips.innerHTML = topSoon.map((b) => {
+        const countdown = b.daysUntil === 0 ? "Hôm nay! 🎉" : b.daysUntil === 1 ? "Ngày mai" : `Còn ${b.daysUntil} ngày`;
+        const ageText = b.turningAge && b.turningAge > 0 ? ` • ${b.turningAge} tuổi` : "";
+        return `
+          <div class="bday-chip ${b.daysUntil === 0 ? "today" : ""}">
+            <span>🎂 <b>${escapeHtml(b.name)}</b></span>
+            <span class="section-hint">${pad2(b.birth_day)}/${pad2(b.birth_month)}${ageText}</span>
+            <span class="bday-countdown">${countdown}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- Event matching (including weekly recurring) ---
+    function getWeekday(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay(); // 0=CN..6=T7
+    }
+
+    function eventOccursOnDate(ev, dateKey) {
+      if (ev.event_date === dateKey) return true;
+      if (!ev.repeat_weekly) return false;
+      if (dateKey < ev.event_date) return false;
+      if (ev.repeat_until && dateKey > ev.repeat_until) return false;
+      return getWeekday(ev.event_date) === getWeekday(dateKey);
+    }
+
+    function getItemsForDate(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const bdays = state.calBirthdays.filter((b) => b.birth_month === m && b.birth_day === d);
+      const famEvs = state.calEvents.filter((ev) => eventOccursOnDate(ev, dateKey));
+      const aulaEvs = state.calAulaEvents.filter((ev) => ev.start?.date === dateKey);
+
+      const showBdays = state.calFilter === "all" || state.calFilter === "birthday";
+      const filteredFam = state.calFilter === "birthday"
+        ? []
+        : state.calFilter === "all"
+          ? famEvs
+          : famEvs.filter((ev) => ev.profile_id === state.calFilter);
+      const filteredAula = (state.calFilter === "all" || state.calFilter === "chloe") ? aulaEvs : [];
+
+      return {
+        birthdays: showBdays ? bdays : [],
+        events: filteredFam,
+        aula: filteredAula,
+        year: y
+      };
+    }
+
+    async function loadCalendarData(silent = false) {
+      if (!state.familyPin) {
+        openPinModal("Nhập mã PIN gia đình để xem Kalender.");
+        return;
+      }
+      const monthStr = `${state.calYear}-${pad2(state.calMonth)}`;
+      try {
+        const data = await apiFetch(`/calendar?month=${encodeURIComponent(monthStr)}`);
+        state.calEvents = data.events || [];
+        state.calBirthdays = data.birthdays || [];
+        state.calHistory = data.history || [];
+
+        try {
+          const aula = await apiFetch("/aula?profileId=chloe");
+          state.calAulaEvents = (aula.configured && Array.isArray(aula.events)) ? aula.events : [];
+        } catch (e) {
+          state.calAulaEvents = [];
+        }
+
+        renderUpcomingBirthdays();
+        renderFilters();
+        renderGrid();
+        renderSelectedDay();
+        renderBirthdaysFullList();
+        renderHistory();
+      } catch (err) {
+        if (!silent) showStatus(`Không tải được Kalender: ${err.message}`, "error");
+      }
+    }
+
+    function renderFilters() {
+      const filters = [
+        { id: "all", label: "Tất cả", color: null },
+        { id: "family", label: "Cả nhà", color: MEMBER_COLORS.family },
+        { id: "bo", label: "Far", color: MEMBER_COLORS.bo },
+        { id: "me", label: "Mor", color: MEMBER_COLORS.me },
+        { id: "chloe", label: "Chloe", color: MEMBER_COLORS.chloe },
+        { id: "minhhy", label: "Minh-Hy", color: MEMBER_COLORS.minhhy },
+        { id: "birthday", label: "🎂 Sinh nhật", color: MEMBER_COLORS.birthday }
+      ];
+      els.calFilters.innerHTML = filters.map((f) => `
+        <button type="button" class="cal-filter-btn ${state.calFilter === f.id ? "active" : ""}" data-cal-filter="${f.id}">
+          ${f.color ? `<span class="cal-dot" style="background:${f.color}"></span>` : ""}
+          ${escapeHtml(f.label)}
+        </button>
+      `).join("");
+    }
+
+    function renderGrid() {
+      const dTitle = new Date(state.calYear, state.calMonth - 1, 1);
+      els.calMonthLabel.textContent = dTitle.toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
+
+      const firstDay = new Date(state.calYear, state.calMonth - 1, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(state.calYear, state.calMonth, 0).getDate();
+      const prevMonthDays = new Date(state.calYear, state.calMonth - 1, 0).getDate();
+
+      const cells = [];
+      for (let i = startOffset - 1; i >= 0; i--) {
+        const dayNum = prevMonthDays - i;
+        const pm = state.calMonth === 1 ? 12 : state.calMonth - 1;
+        const py = state.calMonth === 1 ? state.calYear - 1 : state.calYear;
+        cells.push({ dateKey: toDateKey(py, pm, dayNum), dayNum, otherMonth: true });
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        cells.push({ dateKey: toDateKey(state.calYear, state.calMonth, d), dayNum: d, otherMonth: false });
+      }
+      const remaining = (7 - (cells.length % 7)) % 7;
+      for (let d = 1; d <= remaining; d++) {
+        const nm = state.calMonth === 12 ? 1 : state.calMonth + 1;
+        const ny = state.calMonth === 12 ? state.calYear + 1 : state.calYear;
+        cells.push({ dateKey: toDateKey(ny, nm, d), dayNum: d, otherMonth: true });
+      }
+
+      els.calGrid.innerHTML = cells.map((c) => {
+        const info = getItemsForDate(c.dateKey);
+        const dots = [];
+        if (info.birthdays.length > 0) {
+          dots.push(`<span class="cal-dot" style="background:${MEMBER_COLORS.birthday}"></span>`);
+        }
+        const seen = new Set();
+        for (const ev of info.events) {
+          const col = MEMBER_COLORS[ev.profile_id] || MEMBER_COLORS.family;
+          if (!seen.has(col)) { seen.add(col); dots.push(`<span class="cal-dot" style="background:${col}"></span>`); }
+        }
+        if (info.aula.length > 0 && !seen.has(MEMBER_COLORS.chloe)) {
+          dots.push(`<span class="cal-dot" style="background:${MEMBER_COLORS.chloe}"></span>`);
+        }
+
+        const cls = [
+          "cal-cell",
+          c.otherMonth ? "other-month" : "",
+          c.dateKey === todayKey ? "today" : "",
+          c.dateKey === state.calSelectedDate ? "selected" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <div class="${cls}" data-cal-day="${c.dateKey}">
+            <div class="cal-day-num">
+              <span>${c.dayNum}</span>
+              ${info.birthdays.length > 0 ? `<span style="font-size:0.75rem;">🎂</span>` : ""}
+            </div>
+            <div class="cal-dots">${dots.join("")}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSelectedDay() {
+      const dateKey = state.calSelectedDate;
+      const dObj = new Date(dateKey + "T12:00:00");
+      els.calSelectedDateLabel.textContent = dObj.toLocaleDateString("vi-VN", {
+        weekday: "long", day: "2-digit", month: "2-digit", year: "numeric"
+      });
+
+      const { birthdays, events, aula, year } = getItemsForDate(dateKey);
+      const total = birthdays.length + events.length + aula.length;
+      els.calSelectedCount.textContent = total > 0 ? `${total} mục trong ngày` : "Ngày trống";
+
+      if (total === 0) {
+        els.calDayEventsList.innerHTML = `<div class="section-hint">Chưa có sự kiện hay sinh nhật nào trong ngày này.</div>`;
+        return;
+      }
+
+      const parts = [];
+
+      for (const b of birthdays) {
+        const age = b.birth_year ? (year - Number(b.birth_year)) : null;
+        const ageLabel = age && age > 0 ? ` • Tròn ${age} tuổi` : "";
+        parts.push(`
+          <div class="cal-event-card bday-card">
+            <div>
+              <div class="ev-title">🎂 Sinh nhật ${escapeHtml(b.name)}${ageLabel}</div>
+              <div class="section-hint" style="margin-top:3px;">
+                ${escapeHtml(b.relation || "Người thân")}${b.note ? " • " + escapeHtml(b.note) : ""}
+              </div>
+            </div>
+            <span class="bday-countdown">${pad2(b.birth_day)}/${pad2(b.birth_month)}</span>
+          </div>
+        `);
+      }
+
+      for (const ev of events) {
+        const col = MEMBER_COLORS[ev.profile_id] || MEMBER_COLORS.family;
+        const who = MEMBER_LABELS[ev.profile_id] || "Cả nhà";
+        const timeStr = ev.start_time ? `${ev.start_time}${ev.end_time ? " – " + ev.end_time : ""}` : "Cả ngày";
+        const repeatTag = ev.repeat_weekly ? `<span class="repeat-pill">🔁 Hằng tuần</span>` : "";
+        parts.push(`
+          <div class="cal-event-card" style="--ev-color:${col}">
+            <div style="min-width:0;">
+              <div class="ev-title">${escapeHtml(ev.title)}${repeatTag}</div>
+              <div class="section-hint" style="margin-top:3px;">
+                ⏰ ${escapeHtml(timeStr)} • <b style="color:${col}">${escapeHtml(who)}</b>
+                ${ev.location ? ` • 📍 ${escapeHtml(ev.location)}` : ""}
+              </div>
+              ${ev.note ? `<div class="section-hint" style="margin-top:3px;">📝 ${escapeHtml(ev.note)}</div>` : ""}
+              ${ev.updated_by ? `<div class="section-hint" style="margin-top:3px; font-size:0.74rem;">Ghi bởi ${escapeHtml(ev.updated_by)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button type="button" class="btn sm" data-edit-ev="${ev.id}">Sửa</button>
+              <button type="button" class="btn sm danger" data-del-ev="${ev.id}">✕</button>
+            </div>
+          </div>
+        `);
+      }
+
+      for (const ev of aula) {
+        const timeText = ev.start.allDay ? "Cả ngày" : `${ev.start.time}${ev.end?.time ? " – " + ev.end.time : ""}`;
+        parts.push(`
+          <div class="cal-event-card" style="--ev-color:${MEMBER_COLORS.chloe}">
+            <div>
+              <div class="ev-title">🏫 ${escapeHtml(ev.title || "Lịch Aula")}</div>
+              <div class="section-hint" style="margin-top:3px;">
+                ⏰ ${escapeHtml(timeText)} • <b style="color:${MEMBER_COLORS.chloe}">Aula (Chloe)</b>
+                ${ev.location ? ` • 📍 ${escapeHtml(ev.location)}` : ""}
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      els.calDayEventsList.innerHTML = parts.join("");
+    }
+
+    function resetEventForm() {
+      state.editingEventId = null;
+      els.calFormTitle.textContent = "Thêm sự kiện mới";
+      els.btnCalSaveEvent.textContent = "Lưu sự kiện";
+      els.btnCalCancelEdit.style.display = "none";
+      els.evTitle.value = "";
+      els.evDate.value = state.calSelectedDate;
+      els.evProfile.value = "family";
+      els.evStart.value = "";
+      els.evEnd.value = "";
+      els.evRepeatWeekly.checked = false;
+      els.repeatUntilWrap.style.display = "none";
+      els.evRepeatUntil.value = "";
+      els.evLocation.value = "";
+      els.evNote.value = "";
+    }
+
+    function renderBirthdaysFullList() {
+      const sorted = getSortedBirthdays();
+      if (!sorted.length) {
+        els.bdayFullList.innerHTML = `<div class="section-hint">Chưa có sinh nhật người thân nào. Thêm ở bảng bên cạnh nhé!</div>`;
+        return;
+      }
+      els.bdayFullList.innerHTML = sorted.map((b) => {
+        const countdown = b.daysUntil === 0 ? "Hôm nay! 🎉" : b.daysUntil === 1 ? "Ngày mai" : `Còn ${b.daysUntil} ngày`;
+        const yearInfo = b.birth_year ? ` (Sinh ${b.birth_year} • sắp tròn ${b.turningAge} tuổi)` : "";
+        return `
+          <div class="cal-event-card bday-card">
+            <div style="min-width:0;">
+              <div class="ev-title">🎂 ${escapeHtml(b.name)} <span class="bday-countdown" style="margin-left:4px;">${countdown}</span></div>
+              <div class="section-hint" style="margin-top:4px;">
+                📅 ${pad2(b.birth_day)}/${pad2(b.birth_month)}${escapeHtml(yearInfo)} • ${escapeHtml(b.relation || "Người thân")}
+              </div>
+              ${b.note ? `<div class="section-hint" style="margin-top:3px;">🎁 ${escapeHtml(b.note)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button type="button" class="btn sm" data-edit-bday="${b.id}">Sửa</button>
+              <button type="button" class="btn sm danger" data-del-bday="${b.id}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetBdayForm() {
+      state.editingBdayId = null;
+      els.bdayFormTitle.textContent = "Thêm sinh nhật người thân";
+      els.btnBdaySave.textContent = "Lưu sinh nhật";
+      els.btnBdayCancelEdit.style.display = "none";
+      els.bdayName.value = "";
+      els.bdayDay.value = "";
+      els.bdayMonth.value = "";
+      els.bdayYear.value = "";
+      els.bdayRelation.value = "Gia đình";
+      els.bdayNote.value = "";
+    }
+
+    function renderHistory() {
+      if (!state.calHistory.length) {
+        els.calHistoryList.innerHTML = `<div class="section-hint">Chưa có lịch sử chỉnh sửa nào.</div>`;
+        return;
+      }
+      els.calHistoryList.innerHTML = state.calHistory.map((h) => {
+        const dt = h.created_at ? new Date(h.created_at + "Z").toLocaleString("vi-VN") : "";
+        return `
+          <div class="history-item">
+            <b style="color:var(--text);">${escapeHtml(h.actor || "Gia đình")}</b>: ${escapeHtml(h.summary)}
+            ${dt ? `<span> • ${escapeHtml(dt)}</span>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- Event Listeners ---
+    els.btnTabMonth.addEventListener("click", () => setTab("month"));
+    els.btnTabBirthdays.addEventListener("click", () => setTab("birthdays"));
+    els.btnTabHistory.addEventListener("click", () => setTab("history"));
+    els.btnQuickAddBday.addEventListener("click", () => {
+      setTab("birthdays");
+      resetBdayForm();
+      els.bdayName.focus();
+    });
+
+    els.evRepeatWeekly.addEventListener("change", () => {
+      els.repeatUntilWrap.style.display = els.evRepeatWeekly.checked ? "block" : "none";
+    });
+
+    els.calFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cal-filter]");
+      if (!btn) return;
+      state.calFilter = btn.dataset.calFilter;
+      renderFilters();
+      renderGrid();
+      renderSelectedDay();
+    });
+
+    els.btnCalPrev.addEventListener("click", () => {
+      state.calMonth -= 1;
+      if (state.calMonth < 1) { state.calMonth = 12; state.calYear -= 1; }
+      loadCalendarData(false);
+    });
+
+    els.btnCalNext.addEventListener("click", () => {
+      state.calMonth += 1;
+      if (state.calMonth > 12) { state.calMonth = 1; state.calYear += 1; }
+      loadCalendarData(false);
+    });
+
+    els.btnCalToday.addEventListener("click", () => {
+      const n = new Date();
+      state.calYear = n.getFullYear();
+      state.calMonth = n.getMonth() + 1;
+      state.calSelectedDate = toDateKey(state.calYear, state.calMonth, n.getDate());
+      els.evDate.value = state.calSelectedDate;
+      loadCalendarData(false);
+    });
+
+    els.calGrid.addEventListener("click", (e) => {
+      const cell = e.target.closest("[data-cal-day]");
+      if (!cell) return;
+      state.calSelectedDate = cell.dataset.calDay;
+      if (!state.editingEventId) els.evDate.value = state.calSelectedDate;
+      renderGrid();
+      renderSelectedDay();
+    });
+
+    els.calDayEventsList.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-del-ev]");
+      if (delBtn) {
+        const id = Number(delBtn.dataset.delEv);
+        try {
+          await apiFetch(`/calendar/events/${id}?actor=${encodeURIComponent(els.evActor.value || "Far")}`, { method: "DELETE" });
+          showStatus("Đã xóa sự kiện.", "success");
+          await loadCalendarData(true);
+        } catch (err) { showStatus(`Lỗi xóa sự kiện: ${err.message}`, "error"); }
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-ev]");
+      if (editBtn) {
+        const id = Number(editBtn.dataset.editEv);
+        const ev = state.calEvents.find((x) => x.id === id);
+        if (!ev) return;
+        state.editingEventId = id;
+        els.calFormTitle.textContent = "Sửa sự kiện";
+        els.btnCalSaveEvent.textContent = "Cập nhật";
+        els.btnCalCancelEdit.style.display = "inline-flex";
+        els.evTitle.value = ev.title || "";
+        els.evDate.value = ev.event_date || state.calSelectedDate;
+        els.evProfile.value = ev.profile_id || "family";
+        els.evStart.value = ev.start_time || "";
+        els.evEnd.value = ev.end_time || "";
+        els.evRepeatWeekly.checked = Boolean(ev.repeat_weekly);
+        els.repeatUntilWrap.style.display = ev.repeat_weekly ? "block" : "none";
+        els.evRepeatUntil.value = ev.repeat_until || "";
+        els.evLocation.value = ev.location || "";
+        els.evNote.value = ev.note || "";
+        els.evTitle.focus();
+      }
+    });
+
+    els.btnCalCancelEdit.addEventListener("click", resetEventForm);
+
+    els.calEventForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: els.evTitle.value.trim(),
+        event_date: els.evDate.value,
+        profile_id: els.evProfile.value,
+        start_time: els.evStart.value,
+        end_time: els.evEnd.value,
+        repeat_weekly: els.evRepeatWeekly.checked ? 1 : 0,
+        repeat_until: els.evRepeatWeekly.checked ? els.evRepeatUntil.value : "",
+        location: els.evLocation.value.trim(),
+        note: els.evNote.value.trim(),
+        updated_by: els.evActor.value
+      };
+      if (!payload.title || !payload.event_date) return;
+
+      els.btnCalSaveEvent.disabled = true;
+      try {
+        if (state.editingEventId) {
+          await apiFetch(`/calendar/events/${state.editingEventId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus("Đã cập nhật sự kiện!", "success");
+        } else {
+          await apiFetch("/calendar/events", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus("Đã thêm sự kiện vào Kalender!", "success");
+        }
+        state.calSelectedDate = payload.event_date;
+        const [y, m] = payload.event_date.split("-").map(Number);
+        state.calYear = y;
+        state.calMonth = m;
+        resetEventForm();
+        await loadCalendarData(true);
+      } catch (err) {
+        showStatus(`Lỗi lưu sự kiện: ${err.message}`, "error");
+      } finally {
+        els.btnCalSaveEvent.disabled = false;
+      }
+    });
+
+    els.bdayForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: els.bdayName.value.trim(),
+        birth_day: Number(els.bdayDay.value),
+        birth_month: Number(els.bdayMonth.value),
+        birth_year: els.bdayYear.value ? Number(els.bdayYear.value) : null,
+        relation: els.bdayRelation.value,
+        note: els.bdayNote.value.trim(),
+        actor: els.evActor.value || "Far"
+      };
+      if (!payload.name || !payload.birth_day || !payload.birth_month) return;
+
+      els.btnBdaySave.disabled = true;
+      try {
+        if (state.editingBdayId) {
+          await apiFetch(`/birthdays/${state.editingBdayId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus(`Đã cập nhật sinh nhật của ${payload.name}!`, "success");
+        } else {
+          await apiFetch("/birthdays", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showStatus(`Đã thêm sinh nhật của ${payload.name}!`, "success");
+        }
+        resetBdayForm();
+        await loadCalendarData(true);
+      } catch (err) {
+        showStatus(`Lỗi lưu sinh nhật: ${err.message}`, "error");
+      } finally {
+        els.btnBdaySave.disabled = false;
+      }
+    });
+
+    els.btnBdayCancelEdit.addEventListener("click", resetBdayForm);
+
+    els.bdayFullList.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-del-bday]");
+      if (delBtn) {
+        try {
+          await apiFetch(`/birthdays/${delBtn.dataset.delBday}?actor=${encodeURIComponent(els.evActor.value || "Far")}`, { method: "DELETE" });
+          showStatus("Đã xóa sinh nhật.", "success");
+          await loadCalendarData(true);
+        } catch (err) { showStatus(`Lỗi xóa sinh nhật: ${err.message}`, "error"); }
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-bday]");
+      if (editBtn) {
+        const b = state.calBirthdays.find((x) => x.id === Number(editBtn.dataset.editBday));
+        if (!b) return;
+        state.editingBdayId = b.id;
+        els.bdayFormTitle.textContent = "Sửa sinh nhật";
+        els.btnBdaySave.textContent = "Cập nhật";
+        els.btnBdayCancelEdit.style.display = "inline-flex";
+        els.bdayName.value = b.name || "";
+        els.bdayDay.value = b.birth_day || "";
+        els.bdayMonth.value = b.birth_month || "";
+        els.bdayYear.value = b.birth_year || "";
+        els.bdayRelation.value = b.relation || "Gia đình";
+        els.bdayNote.value = b.note || "";
+        els.bdayName.focus();
+      }
+    });
+
+    els.btnAuth.addEventListener("click", () => {
+      if (state.familyPin) {
+        clearPin();
+        showStatus("Đã thoát mã PIN trên thiết bị này.");
+      } else {
+        openPinModal();
+      }
+    });
+
+    els.btnPinCancel.addEventListener("click", closePinModal);
+    els.pinModal.addEventListener("click", (e) => { if (e.target === els.pinModal) closePinModal(); });
+
+    els.pinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = els.pinInput.value.trim();
+      if (!pin) return;
+      els.btnPinSubmit.disabled = true;
+      els.btnPinSubmit.textContent = "Đang kiểm tra...";
+      try {
+        const res = await fetch(`${getWorkerBase()}/test?pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (!res.ok || !data?.ok) throw new Error(data?.error || "Sai mã PIN gia đình.");
+        savePin(pin);
+        closePinModal();
+        await loadCalendarData(false);
+      } catch (err) {
+        els.pinError.textContent = err.message;
+        els.pinError.classList.add("show");
+      } finally {
+        els.btnPinSubmit.disabled = false;
+        els.btnPinSubmit.textContent = "Xác nhận";
+      }
+    });
+
+    function init() {
+      els.evDate.value = state.calSelectedDate;
+      renderFilters();
+      renderGrid();
+      if (restoreSavedPin()) {
+        updateAuthUI();
+        loadCalendarData(false);
+      } else {
+        updateAuthUI();
+        openPinModal("Nhập mã PIN gia đình để mở Kalender.");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
