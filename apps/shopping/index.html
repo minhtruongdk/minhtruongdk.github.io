@@ -1168,21 +1168,50 @@
         for (const d of (dishRes.dishes || [])) dishMap[d.id] = d;
 
         const uniqueMap = new Map();
+        const addCandidate = (rawName, fromDish) => {
+          const clean = String(rawName || "").trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          if (!uniqueMap.has(key)) {
+            uniqueMap.set(key, { name: clean, fromDish, category: guessCategory(clean) });
+          } else {
+            const existing = uniqueMap.get(key);
+            if (fromDish && !existing.fromDish.includes(fromDish)) {
+              existing.fromDish += `, ${fromDish}`;
+            }
+          }
+        };
+
         for (const p of (planRes.plans || [])) {
           if (p.mode !== "home") continue;
-          const dish = p.dish_id ? dishMap[p.dish_id] : null;
-          const rawIngs = [];
-          if (dish?.ingredients) rawIngs.push(...dish.ingredients.split(/[,;\n]+/));
-          if (p.side_dish) rawIngs.push(p.side_dish);
-          if (!rawIngs.length && p.title) rawIngs.push(`Nguyên liệu: ${p.title}`);
 
-          for (const raw of rawIngs) {
-            const clean = raw.trim();
-            if (!clean) continue;
-            const key = clean.toLowerCase();
-            if (!uniqueMap.has(key)) {
-              uniqueMap.set(key, { name: clean, fromDish: p.title, category: guessCategory(clean) });
+          let mealItems = [];
+          if (p.items_json) {
+            try {
+              const parsed = JSON.parse(p.items_json);
+              if (Array.isArray(parsed)) mealItems = parsed;
+            } catch (e) {}
+          }
+
+          if (mealItems.length > 0) {
+            for (const mi of mealItems) {
+              const dish = mi.dish_id ? dishMap[mi.dish_id] : null;
+              const dishLabel = mi.name || dish?.name || p.title;
+              if (dish?.ingredients && dish.ingredients.trim()) {
+                for (const raw of dish.ingredients.split(/[,;\n]+/)) {
+                  addCandidate(raw, dishLabel);
+                }
+              } else if (dishLabel) {
+                addCandidate(dishLabel, dishLabel);
+              }
             }
+          } else {
+            const dish = p.dish_id ? dishMap[p.dish_id] : null;
+            const rawIngs = [];
+            if (dish?.ingredients) rawIngs.push(...dish.ingredients.split(/[,;\n]+/));
+            if (p.side_dish) rawIngs.push(p.side_dish);
+            if (!rawIngs.length && p.title) rawIngs.push(`Nguyên liệu: ${p.title}`);
+            for (const raw of rawIngs) addCandidate(raw, p.title);
           }
         }
 
